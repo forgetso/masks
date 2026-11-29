@@ -53,11 +53,12 @@ class InstallGeneratorTest < Rails::Generators::TestCase
     assert_file "config/routes.rb", %r{mount Masks::Server::Engine, at: "/"}
   end
 
-  test "a host with no schedule gets one that includes the engine's jobs" do
+  test "a host with no schedule gets one that includes the engine's jobs, once" do
+    run_generator %w[--at /auth]
     run_generator %w[--at /auth]
 
     assert_file "config/recurring.yml" do |schedule|
-      assert_match Masks::Server::Recurring::INCLUDE, schedule
+      assert_equal 1, schedule.scan("Masks::Server::Recurring.inline").size
       assert_match "production:", schedule
     end
   end

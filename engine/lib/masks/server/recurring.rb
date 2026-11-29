@@ -1,10 +1,11 @@
+require "json"
 require "yaml"
 
 module Masks
   module Server
     module Recurring
       PATH = File.expand_path("../../../config/recurring.yml", __dir__)
-      INCLUDE = "<%= Masks::Server::Recurring.entries %>".freeze
+      INCLUDE = "  <%= Masks::Server::Recurring.block %>".freeze
 
       module_function
 
@@ -20,6 +21,14 @@ module Masks
 
       def entries(indent: 2, queue: nil)
         tasks(queue: queue).to_yaml.delete_prefix("---\n").lines.map { |line| "#{' ' * indent}#{line}" }.join
+      end
+
+      def block(queue: nil)
+        entries(indent: 2, queue: queue).strip
+      end
+
+      def inline(queue: nil)
+        JSON.generate(tasks(queue: queue))
       end
     end
   end

@@ -19,6 +19,12 @@ module Masks
         end
       end
 
+      test "the one-line form and the block form both read back as the tasks" do
+        assert_equal Recurring.tasks, YAML.safe_load("default: &default #{Recurring.inline}").fetch("default")
+        assert_equal Recurring.tasks.merge("tidy" => { "class" => "TidyJob" }),
+                     YAML.safe_load("default:\n  #{Recurring.block}\n  tidy:\n    class: TidyJob\n").fetch("default")
+      end
+
       test "the entries read as YAML under any indent, on any queue" do
         parsed = YAML.safe_load("jobs:\n#{Recurring.entries(queue: 'default')}")
 

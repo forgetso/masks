@@ -84,7 +84,7 @@ The generator adds one line to `config/recurring.yml`:
 
 ```yaml
 default: &default
-<%= Masks::Server::Recurring.entries %>
+  <%= Masks::Server::Recurring.block %>
 ```
 
 It schedules token cleanup, signing key rotation, metadata refreshes, and the health check on the

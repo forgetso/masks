@@ -1,5 +1,4 @@
-default: &default
-<%%= Masks::Server::Recurring.entries %>
+default: &default <%%= Masks::Server::Recurring.inline %>
 
 development:
   <<: *default

@@ -31,7 +31,7 @@ module Masks
           path = File.join(destination_root, "config/recurring.yml")
           held = File.exist?(path) ? File.read(path) : ""
 
-          return if held.include?(Recurring::INCLUDE)
+          return if held.include?("Masks::Server::Recurring.")
 
           keys = held.scan(/^(\w+):/).flatten
 
