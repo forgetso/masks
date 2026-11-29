@@ -98,4 +98,15 @@ class InstallGeneratorTest < Rails::Generators::TestCase
 
     assert_match "maintenance queue", output
   end
+
+  test "puma serves LDAP after one run or two" do
+    File.write(File.join(destination_root, "config/puma.rb"), "threads 3, 3\n")
+
+    run_generator %w[--at /auth]
+    run_generator %w[--at /auth]
+
+    assert_file "config/puma.rb" do |puma|
+      assert_equal 1, puma.scan("plugin :masks_ldap").size
+    end
+  end
 end

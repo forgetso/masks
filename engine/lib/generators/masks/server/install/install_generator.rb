@@ -43,7 +43,9 @@ module Masks
         end
 
         def serve_ldap
-          return unless File.exist?(File.join(destination_root, "config/puma.rb"))
+          path = File.join(destination_root, "config/puma.rb")
+
+          return unless File.exist?(path) && !File.read(path).include?("masks_ldap")
 
           append_to_file "config/puma.rb", "\nplugin :masks_ldap\n"
         end
