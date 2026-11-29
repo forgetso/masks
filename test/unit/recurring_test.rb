@@ -1,0 +1,30 @@
+module Masks
+  module Server
+    require "test_helper"
+
+    class RecurringTest < ActiveSupport::TestCase
+      test "every job that spans the tenants is on the engine's schedule" do
+        ::Rails.application.eager_load!
+
+        spanning = ApplicationJob.descendants.select(&:across_tenants).map(&:name).sort
+
+        assert_equal spanning, Recurring.job_classes.sort
+      end
+
+      test "the server's schedule is the engine's, in every environment" do
+        parsed = ActiveSupport::ConfigurationFile.parse(::Rails.root.join("config/recurring.yml"))
+
+        %w[development test production].each do |environment|
+          assert_equal Recurring.tasks, parsed.fetch(environment), environment
+        end
+      end
+
+      test "the entries read as YAML under any indent, on any queue" do
+        parsed = YAML.safe_load("jobs:\n#{Recurring.entries(queue: 'default')}")
+
+        assert_equal Recurring.tasks.keys, parsed.fetch("jobs").keys
+        assert_equal [ "default" ], parsed.fetch("jobs").values.map { |task| task["queue"] }.uniq
+      end
+    end
+  end
+end

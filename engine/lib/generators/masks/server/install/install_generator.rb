@@ -27,6 +27,21 @@ module Masks
           route mount_line
         end
 
+        def schedule_jobs
+          path = File.join(destination_root, "config/recurring.yml")
+          held = File.exist?(path) ? File.read(path) : ""
+
+          return if held.include?(Recurring::INCLUDE)
+
+          keys = held.scan(/^(\w+):/).flatten
+
+          return template("recurring.yml.tt", "config/recurring.yml", force: true) if keys.empty?
+
+          (keys.include?("default") ? [ "default" ] : keys).each do |key|
+            insert_into_file "config/recurring.yml", "#{Recurring::INCLUDE}\n", after: /^#{key}:[^\n]*\n/, force: true
+          end
+        end
+
         def serve_ldap
           return unless File.exist?(File.join(destination_root, "config/puma.rb"))
 
@@ -41,6 +56,9 @@ module Masks
           engine? ? say_engine_database : say_server_database
           say_cache_store if engine?
 
+          say "config/recurring.yml schedules masks' maintenance jobs on the maintenance queue."
+          say "Run a Solid Queue worker that serves it."
+          say ""
           say "In production, masks keeps the address its setup screen was first opened at, and builds the"
           say "issuer and every emailed link from it. To name the address yourself, set"
           say "MASKS_PUBLIC_ORIGIN_TEMPLATE to #{origin_example}."

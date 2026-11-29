@@ -52,4 +52,49 @@ class InstallGeneratorTest < Rails::Generators::TestCase
     end
     assert_file "config/routes.rb", %r{mount Masks::Server::Engine, at: "/"}
   end
+
+  test "a host with no schedule gets one that includes the engine's jobs" do
+    run_generator %w[--at /auth]
+
+    assert_file "config/recurring.yml" do |schedule|
+      assert_match Masks::Server::Recurring::INCLUDE, schedule
+      assert_match "production:", schedule
+    end
+  end
+
+  test "a host schedule with a default block gets the engine's jobs there, once" do
+    File.write(File.join(destination_root, "config/recurring.yml"), <<~YAML)
+      default: &default
+        tidy:
+          class: TidyJob
+          schedule: every day
+
+      production:
+        <<: *default
+    YAML
+
+    run_generator %w[--at /auth]
+    run_generator %w[--at /auth]
+
+    assert_file "config/recurring.yml" do |schedule|
+      assert_equal 1, schedule.scan(Masks::Server::Recurring::INCLUDE).size
+      assert_match(/\Adefault: &default\n#{Regexp.escape(Masks::Server::Recurring::INCLUDE)}\n  tidy:/, schedule)
+    end
+  end
+
+  test "a host schedule written per environment gets the engine's jobs in each" do
+    File.write(File.join(destination_root, "config/recurring.yml"), "development:\n  tidy:\n    class: TidyJob\n    schedule: every day\n\nproduction:\n  tidy:\n    class: TidyJob\n    schedule: every day\n")
+
+    run_generator %w[--at /auth]
+
+    assert_file "config/recurring.yml" do |schedule|
+      assert_equal 2, schedule.scan(Masks::Server::Recurring::INCLUDE).size
+    end
+  end
+
+  test "the generator says what the schedule needs from the host" do
+    output = run_generator %w[--at /auth]
+
+    assert_match "maintenance queue", output
+  end
 end

@@ -1,0 +1,11 @@
+default: &default
+<%%= Masks::Server::Recurring.entries %>
+
+development:
+  <<: *default
+
+test:
+  <<: *default
+
+production:
+  <<: *default

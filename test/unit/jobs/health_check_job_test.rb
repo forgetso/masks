@@ -49,7 +49,7 @@ module Masks
       end
 
       test "the schedule runs every ten minutes" do
-        schedule = YAML.load_file(::Rails.root.join("config/recurring.yml"), aliases: true).fetch("production")
+        schedule = Recurring.tasks
 
         assert_equal "Masks::Server::HealthCheckJob", schedule.dig("health", "class")
         assert_equal "every 10 minutes", schedule.dig("health", "schedule")

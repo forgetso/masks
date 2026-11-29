@@ -39,7 +39,8 @@ secrets, apart from the app around it.
 
 3. Add a database for masks, as described below.
 4. Set `config.masks.public_origin_template` to the issuer, such as `https://app.example.com/auth`
-   or `https://auth.example.com`. Outside development and test, masks does not boot without it.
+   or `https://auth.example.com`. Without it, production keeps the first address the setup screen is
+   opened at.
 5. Run `bin/rails db:prepare`.
 6. Run `bin/rails masks:tenants`. It creates the tenant that `config.masks.tenant` names, and prints
    its setup token.
@@ -69,6 +70,19 @@ tenant between statements.
 
 masks names the tenant on its own connections only. Your app's connections are left alone: the
 checkout hook that names it runs on the pool `config.masks.database` names, and nowhere else.
+
+## Jobs
+
+The generator adds one line to `config/recurring.yml`:
+
+```yaml
+default: &default
+<%= Masks::Server::Recurring.entries %>
+```
+
+It schedules token cleanup, signing key rotation, metadata refreshes, and the health check on the
+`maintenance` queue. masks also enqueues on `logout`, `mailers`, and `streams`. A Solid Queue worker
+on `*` serves them all. Another job backend schedules what `Masks::Server::Recurring.tasks` lists.
 
 ## A cache every process shares
 

@@ -51,7 +51,7 @@ module Masks
       end
 
       test "the prune is scheduled" do
-        recurring = YAML.load_file(::Rails.root.join("config/recurring.yml"), aliases: true).fetch("production")
+        recurring = Recurring.tasks
 
         assert_equal "Masks::Server::PruneQueueJob", recurring.dig("prune_queue", "class")
       end
