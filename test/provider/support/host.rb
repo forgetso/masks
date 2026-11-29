@@ -63,6 +63,10 @@ Rails.application.routes.draw do
 
   mount Masks::Server::Engine, at: "/auth"
 
+  constraints(host: "partner.app.test") do
+    mount Masks::Server::Engine, at: "/sso", as: :masks_server_for_partner
+  end
+
   get "/dashboard", to: "dashboard#show"
   post "/note", to: "dashboard#note"
   get "/note", to: "dashboard#read_note"

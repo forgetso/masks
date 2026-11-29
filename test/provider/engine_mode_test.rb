@@ -30,8 +30,27 @@ class EngineModeTest
     assert_response :success
     assert_equal "http://app.test/auth", JSON.parse(response.body)["issuer"]
 
+    get "/.well-known/openid-configuration/auth/", headers: { "Accept" => "application/json" }
+
+    assert_response :success
+    assert_equal "http://app.test/auth", JSON.parse(response.body)["issuer"]
+
     assert_raises(ActionController::RoutingError) do
       get "/.well-known/openid-configuration/elsewhere", headers: { "Accept" => "application/json" }
+    end
+  end
+
+  test "root discovery for a mount limited to one host is answered on that host only" do
+    host! "partner.app.test"
+    get "/.well-known/openid-configuration/sso"
+
+    assert_response :success
+    assert_equal "http://partner.app.test/sso", JSON.parse(response.body)["issuer"]
+
+    host! "app.test"
+
+    assert_raises(ActionController::RoutingError) do
+      get "/.well-known/openid-configuration/sso", headers: { "Accept" => "application/json" }
     end
   end
 
