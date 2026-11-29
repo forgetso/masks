@@ -24,6 +24,17 @@ class EngineModeTest
     end
   end
 
+  test "root discovery is drawn before the host's own routes, and only for a path masks is mounted at" do
+    get "/.well-known/openid-configuration/auth", headers: { "Accept" => "text/html,*/*" }
+
+    assert_response :success
+    assert_equal "http://app.test/auth", JSON.parse(response.body)["issuer"]
+
+    assert_raises(ActionController::RoutingError) do
+      get "/.well-known/openid-configuration/elsewhere", headers: { "Accept" => "application/json" }
+    end
+  end
+
   test "discovery on a subdomain names an issuer with no path" do
     host! "auth.app.test"
 

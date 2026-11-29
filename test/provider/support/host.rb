@@ -66,4 +66,6 @@ Rails.application.routes.draw do
   get "/dashboard", to: "dashboard#show"
   post "/note", to: "dashboard#note"
   get "/note", to: "dashboard#read_note"
+
+  get "*path", to: "dashboard#show", constraints: ->(request) { request.format.html? }
 end

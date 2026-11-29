@@ -52,7 +52,7 @@ module Masks
       end
 
       initializer "masks_server.well_known" do |app|
-        app.routes.append { Masks::Server::WellKnown.draw(self, app.routes) }
+        app.routes.prepend { Masks::Server::WellKnown.draw(self, app.routes) }
       end
 
       initializer "masks_server.migrations", after: :load_config_initializers do |app|

@@ -16,8 +16,14 @@ module Masks
         end.uniq
       end
 
-      def under(path)
+      def mounted?(routes)
+        ->(request) { mount_paths(routes).include?("/#{request.path_parameters[:mount]}") }
+      end
+
+      def under_mount
         lambda do |env|
+          path = "/#{env.fetch('action_dispatch.request.path_parameters').fetch(:mount)}"
+
           Engine.call(
             env.merge(
               "SCRIPT_NAME" => "#{env['SCRIPT_NAME']}#{path}",
@@ -28,8 +34,8 @@ module Masks
       end
 
       def draw(mapper, routes)
-        mount_paths(routes).each do |path|
-          PATHS.each { |known| mapper.get("#{known}#{path}", to: under(path), as: nil) }
+        PATHS.each do |known|
+          mapper.get("#{known}/*mount", to: under_mount, constraints: mounted?(routes), as: nil, format: false)
         end
       end
     end
