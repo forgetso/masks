@@ -19,7 +19,7 @@ module Masks
       end
 
       def catching(status: 200, &block)
-        stub_request(:post, LOGOUT_URI).to_return(status: status) do |request|
+        stub_request(:post, LOGOUT_URI).to_return do |request|
           delivered << Rack::Utils.parse_query(request.body)["logout_token"]
           { status: status }
         end
