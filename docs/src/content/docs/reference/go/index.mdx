@@ -21,13 +21,7 @@ go get github.com/masksrb/masks/go
 ## Setting up
 
 ```go
-app, err := web.New(web.Config{
-	Issuer:   os.Getenv("MASKS_ISSUER"),
-	Resource: "https://app.example.com",
-	Name:     "Catalog",
-	Scope:    []string{"openid", "profile", "email", "offline_access"},
-	Secret:   []byte(os.Getenv("SESSION_SECRET")),
-})
+app, err := web.New(web.Config{Name: "Catalog"})
 if err != nil {
 	log.Fatal(err)
 }
@@ -37,9 +31,14 @@ mux.Handle("/auth/", app.Handler())
 mux.Handle("/settings", app.Require()(settings))
 ```
 
-1. Set `MASKS_ISSUER` to the tenant you sign in against, such as `https://acme.auth.example.com`.
-2. Set `SESSION_SECRET` to at least 32 random bytes, such as the output of `openssl rand -hex 32`.
-3. Start the app and open `/auth/handshake`.
+| Setting    | Variable         |                                                                                                                                |
+| ---------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `Issuer`   | `MASKS_ISSUER`   | The tenant you sign in against, such as `https://acme.auth.example.com`.                                                       |
+| `Resource` | `MASKS_RESOURCE` | Your app's absolute URL, such as `https://app.example.com`. The handshake registers the app for it.                            |
+| `Secret`   | `MASKS_SECRET`   | At least 32 characters that seal the session cookie, such as the output of `openssl rand -base64 32`. `next,previous` rotates. |
+
+`MASKS_CLIENT_ID` and `MASKS_CLIENT_SECRET` stand in for `masks.json`. Then start the app and open
+`/auth/handshake`.
 
 | Setting                       |                                                                                                                                                                              |
 | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -186,20 +185,20 @@ A JSON request gets `401` instead of a redirect, with `login_required` and a `lo
 
 `web.ActorFrom(r.Context())` returns the `*web.Actor` for the person signed in, and never `nil`:
 
-| Field or method                                         |                                                                                                                                                          |
-| ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `SignedIn`                                              | Whether a sign-in is held and its token has not expired.                                                                                                 |
-| `Subject`, `Name`, `Nickname`, `Email`, `EmailVerified` | Who signed in.                                                                                                                                           |
-| `Picture`, `Avatars`                                    | The `picture` claim, then the photo, then the identicon, and each avatar URL.                                                                            |
-| `Tenant`                                                | The tenant's `UUID`, `Subdomain`, and `Name`.                                                                                                            |
-| `Organization`, `Organizations`, `HasRole("owner")`     | See [organizations](#organizations).                                                                                                                     |
-| `Groups`                                                | The groups the person belongs to.                                                                                                                        |
-| `Scopes`, `HasScope("catalog:read")`                    | What the token carries.                                                                                                                                  |
-| `Privileges`, `HasPrivilege("admin")`                   | See [privileges](#privileges).                                                                                                                           |
+| Field or method                                         |                                                                                                                                                            |
+| ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SignedIn`                                              | Whether a sign-in is held and its token has not expired.                                                                                                   |
+| `Subject`, `Name`, `Nickname`, `Email`, `EmailVerified` | Who signed in.                                                                                                                                             |
+| `Picture`, `Avatars`                                    | The `picture` claim, then the photo, then the identicon, and each avatar URL.                                                                              |
+| `Tenant`                                                | The tenant's `UUID`, `Subdomain`, and `Name`.                                                                                                              |
+| `Organization`, `Organizations`, `HasRole("owner")`     | See [organizations](#organizations).                                                                                                                       |
+| `Groups`                                                | The groups the person belongs to.                                                                                                                          |
+| `Scopes`, `HasScope("catalog:read")`                    | What the token carries.                                                                                                                                    |
+| `Privileges`, `HasPrivilege("admin")`                   | See [privileges](#privileges).                                                                                                                             |
 | `Holds(privilege)`, `Member(privilege)`                 | Check a `web.Privilege` that `Privileges` does not name. `Member` checks only its role and organization, and returns a `*masks.Forbidden` with the reason. |
-| `AccessToken`                                           | The token to send to a resource server.                                                                                                                  |
-| `ExpiresAt`, `AccountURL`                               | When the access token expires, in seconds since the epoch, and the person's account page at masks.                                                       |
-| `Claim("groups", &groups)`                              | Any other claim the sign-in kept.                                                                                                                        |
+| `AccessToken`                                           | The token to send to a resource server.                                                                                                                    |
+| `ExpiresAt`, `AccountURL`                               | When the access token expires, in seconds since the epoch, and the person's account page at masks.                                                         |
+| `Claim("groups", &groups)`                              | Any other claim the sign-in kept.                                                                                                                          |
 
 `GET /auth/session` answers the same fields as JSON, without `AccessToken`.
 

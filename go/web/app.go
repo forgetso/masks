@@ -9,6 +9,7 @@ import (
 	"mime"
 	"net/http"
 	"net/url"
+	"os"
 	"slices"
 	"strings"
 	"sync"
@@ -100,11 +101,27 @@ type site struct {
 
 func New(config Config) (*App, error) {
 	if config.Issuer == "" && config.IssuerFor == nil {
-		return nil, errors.New("masks/web: Config.Issuer or Config.IssuerFor names the issuer")
+		config.Issuer = os.Getenv("MASKS_ISSUER")
+	}
+
+	if config.Issuer == "" && config.IssuerFor == nil {
+		return nil, errors.New("masks/web: set MASKS_ISSUER, or Config.Issuer or Config.IssuerFor, to name the issuer")
 	}
 
 	if config.Resource == "" && config.ResourceFor == nil {
-		return nil, errors.New("masks/web: Config.Resource or Config.ResourceFor names this app's resource URL")
+		config.Resource = os.Getenv("MASKS_RESOURCE")
+	}
+
+	if config.Resource == "" && config.ResourceFor == nil {
+		return nil, errors.New("masks/web: set MASKS_RESOURCE, or Config.Resource or Config.ResourceFor, to name this app's absolute URL")
+	}
+
+	if len(config.Secret) == 0 && len(config.PreviousSecrets) == 0 {
+		config.Secret, config.PreviousSecrets = secretsFromEnvironment(os.Getenv("MASKS_SECRET"))
+	}
+
+	if len(config.Secret) == 0 {
+		return nil, errors.New("masks/web: set MASKS_SECRET, or Config.Secret, to seal sessions (at least 32 characters, such as the output of openssl rand -base64 32)")
 	}
 
 	if len(config.Scope) == 0 {
@@ -137,7 +154,11 @@ func New(config Config) (*App, error) {
 	}
 
 	if config.Credentials == nil {
-		config.Credentials = FileCredentials("masks.json")
+		if clientID := os.Getenv("MASKS_CLIENT_ID"); clientID != "" {
+			config.Credentials = StaticCredentials(clientID, os.Getenv("MASKS_CLIENT_SECRET"))
+		} else {
+			config.Credentials = FileCredentials("masks.json")
+		}
 	}
 
 	if config.Store == nil {
@@ -618,4 +639,20 @@ func provenanceOf(r *http.Request) provenance {
 	}
 
 	return crossSite
+}
+
+func secretsFromEnvironment(held string) ([]byte, [][]byte) {
+	var secrets [][]byte
+
+	for _, part := range strings.Split(held, ",") {
+		if part = strings.TrimSpace(part); part != "" {
+			secrets = append(secrets, []byte(part))
+		}
+	}
+
+	if len(secrets) == 0 {
+		return nil, nil
+	}
+
+	return secrets[0], secrets[1:]
 }

@@ -19,20 +19,12 @@ A web app adds the extra for its framework: `masks-client[fastapi]`,
 ## Sign people in to a FastAPI app
 
 ```python
-import os
 from typing import Annotated
 
 from fastapi import Depends, FastAPI
 from masks.fastapi import Actor, Config, Masks
 
-auth = Masks(
-    Config(
-        issuer=os.environ["MASKS_ISSUER"],
-        resource="https://app.example.com",
-        name="Catalog",
-        secret=os.environ["SESSION_SECRET"],
-    )
-)
+auth = Masks(Config(name="Catalog"))
 
 app = FastAPI()
 auth.install(app)

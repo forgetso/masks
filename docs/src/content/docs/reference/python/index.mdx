@@ -26,22 +26,20 @@ page use FastAPI. Each framework page lists the same calls for that framework.
 
 ## Setting up
 
-Every framework takes the same `masks.web.Config`. Most apps set four things:
+```python
+auth = Masks(Config(name="Catalog"))
+```
 
-- `issuer`, the masks tenant that signs people in, such as `https://acme.auth.example.com`
-- `resource`, the app's own absolute `https` URL
-- `name`, the name masks shows for the app
-- `secret`, at least 32 random bytes that seal the session, such as the output of
-  `openssl rand -hex 32`. Django and Flask use the app's own secret key when their settings leave
-  it out. A `Config` made without a secret raises `ValueError`, unless it sets `sessions`.
+| Setting    | Variable         |                                                                                                                                |
+| ---------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `issuer`   | `MASKS_ISSUER`   | The tenant you sign in against, such as `https://acme.auth.example.com`.                                                       |
+| `resource` | `MASKS_RESOURCE` | Your app's absolute URL, such as `https://app.example.com`. The handshake registers the app for it.                            |
+| `secret`   | `MASKS_SECRET`   | At least 32 characters that seal the session cookie, such as the output of `openssl rand -base64 32`. `next,previous` rotates. |
 
-See [every setting](/reference/python/client/#config).
+Django and Flask use the app's own secret key when `secret` is unset. `MASKS_CLIENT_ID` and
+`MASKS_CLIENT_SECRET` stand in for `masks.json`. See [every setting](/reference/python/client/#config).
 
-After you set up your framework:
-
-1. Set `MASKS_ISSUER` to the tenant you sign in against.
-2. Start the app.
-3. Open `/auth/handshake`.
+Then start the app and open `/auth/handshake`.
 
 ## The handshake
 

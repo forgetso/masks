@@ -13,11 +13,7 @@ go get github.com/masksrb/masks/go
 ## Sign people in to a web app
 
 ```go
-app, err := web.New(web.Config{
-	Issuer:   "https://auth.example.com",
-	Resource: "https://app.example.com",
-	Secret:   []byte(os.Getenv("SESSION_SECRET")),
-})
+app, err := web.New(web.Config{Name: "Catalog"})
 if err != nil {
 	log.Fatal(err)
 }

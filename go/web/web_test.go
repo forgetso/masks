@@ -1582,3 +1582,35 @@ func TestACallbackDoesNotRepeatTextItWasHanded(t *testing.T) {
 		t.Fatalf("a callback this browser did not start answered %d: %s", response.StatusCode, body)
 	}
 }
+
+func TestNewReadsTheEnvironment(t *testing.T) {
+	t.Setenv("MASKS_ISSUER", "https://id.example")
+	t.Setenv("MASKS_RESOURCE", "https://app.example")
+	t.Setenv("MASKS_SECRET", strings.Repeat("n", 32)+", "+strings.Repeat("p", 32))
+	t.Setenv("MASKS_CLIENT_ID", "app")
+	t.Setenv("MASKS_CLIENT_SECRET", "hush")
+
+	app, err := New(Config{})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if app.config.Issuer != "https://id.example" || app.config.Resource != "https://app.example" {
+		t.Fatalf("issuer %q resource %q", app.config.Issuer, app.config.Resource)
+	}
+
+	if string(app.config.Secret) != strings.Repeat("n", 32) || len(app.config.PreviousSecrets) != 1 {
+		t.Fatalf("secrets %q %q", app.config.Secret, app.config.PreviousSecrets)
+	}
+
+	held, err := app.config.Credentials.Load(nil)
+	if err != nil || held.ClientID != "app" || held.ClientSecret != "hush" {
+		t.Fatalf("credentials %+v %v", held, err)
+	}
+
+	t.Setenv("MASKS_ISSUER", "")
+
+	if _, err := New(Config{}); err == nil || !strings.Contains(err.Error(), "MASKS_ISSUER") {
+		t.Fatalf("expected the missing issuer to name MASKS_ISSUER, got %v", err)
+	}
+}

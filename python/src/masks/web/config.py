@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any, TypeAlias, TypeVar, cast
@@ -8,7 +9,7 @@ import httpx
 
 from ..oidc import DELEGATE_SCOPE, Logout
 from .actor import Actor, Privilege, privileges
-from .credentials import Credentials, FileCredentials
+from .credentials import Credentials, FileCredentials, StaticCredentials
 from .sessions import LIFETIME, CookieSessions, SessionBackend
 from .stores import AsyncStore, MemoryStore, Store
 
@@ -28,7 +29,7 @@ def resolve(value: Setting[T], request: Any) -> T:
 
 @dataclass
 class Config:
-    issuer: Setting[str]
+    issuer: Setting[str] = ""
     secret: str | bytes | Sequence[str | bytes] = ""
     resource: Setting[str] = ""
     name: Setting[str] = "An app"
@@ -58,17 +59,37 @@ class Config:
         self.prefix = "/" + self.prefix.strip("/") if self.prefix.strip("/") else ""
         self.known: dict[str, Privilege] = privileges(self.privileges)
 
+        if not self.issuer:
+            self.issuer = os.environ.get("MASKS_ISSUER", "")
+
+        if not self.issuer:
+            raise ValueError("masks: set MASKS_ISSUER, or pass issuer, to name the masks server")
+
+        if not self.resource:
+            self.resource = os.environ.get("MASKS_RESOURCE", "")
+
         if self.credentials is None:
             if callable(self.issuer):
                 raise ValueError(
                     "masks: an issuer that follows the request needs credentials that keep each issuer's apart"
                 )
 
-            self.credentials = FileCredentials()
+            client_id = os.environ.get("MASKS_CLIENT_ID", "")
+            self.credentials = (
+                StaticCredentials(client_id, os.environ.get("MASKS_CLIENT_SECRET", ""))
+                if client_id
+                else FileCredentials()
+            )
 
         if self.sessions is None:
             if not self.secret:
-                raise ValueError("masks: sessions need a secret of at least 32 bytes, or a session backend")
+                self.secret = [part.strip() for part in os.environ.get("MASKS_SECRET", "").split(",") if part.strip()]
+
+            if not self.secret:
+                raise ValueError(
+                    "masks: set MASKS_SECRET, or pass secret, to seal sessions "
+                    "(at least 32 characters, such as the output of openssl rand -base64 32)"
+                )
 
             self.sessions = CookieSessions(self.secret, lifetime=self.session_lifetime)
 

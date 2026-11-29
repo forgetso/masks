@@ -200,3 +200,29 @@ func (f *fileCredentials) Forget(*http.Request) error {
 
 	return nil
 }
+
+type staticCredentials struct {
+	held Credentials
+}
+
+func StaticCredentials(clientID, clientSecret string) CredentialStore {
+	return &staticCredentials{held: Credentials{ClientID: clientID, ClientSecret: clientSecret}}
+}
+
+func (s *staticCredentials) Load(*http.Request) (*Credentials, error) {
+	held := s.held
+
+	return &held, nil
+}
+
+func (s *staticCredentials) Writable(*http.Request) error {
+	return errors.New("masks/web: the credentials come from MASKS_CLIENT_ID, so a handshake cannot replace them")
+}
+
+func (s *staticCredentials) Save(*http.Request, *Credentials) error {
+	return s.Writable(nil)
+}
+
+func (s *staticCredentials) Forget(*http.Request) error {
+	return s.Writable(nil)
+}
