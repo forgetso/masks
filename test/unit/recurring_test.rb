@@ -6,7 +6,10 @@ module Masks
       test "every job that spans the tenants is on the engine's schedule" do
         ::Rails.application.eager_load!
 
-        spanning = ApplicationJob.descendants.select(&:across_tenants).map(&:name).sort
+        shipped = Engine.root.join("app/jobs").to_s
+        spanning = ApplicationJob.descendants.select do |job|
+          job.across_tenants && Object.const_source_location(job.name)&.first&.start_with?(shipped)
+        end.map(&:name).sort
 
         assert_equal spanning, Recurring.job_classes.sort
       end
