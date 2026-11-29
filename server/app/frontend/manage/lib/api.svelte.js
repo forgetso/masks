@@ -54,12 +54,33 @@ export function createApi(boot) {
     return client;
   };
 
+  const here = () =>
+    `${location.pathname.slice(boot.root.length)}${location.search}${location.hash}`;
+
+  const reauthorize = async (held) => {
+    await held.authorize({ returnTo: here() });
+
+    return new Promise(() => {});
+  };
+
   const authorization = async () => {
     const held = build();
 
     if (!held) throw new Error(t("api.unregistered"));
 
-    if (held.expired(30)) await held.refresh();
+    if (held.expired(30)) {
+      if (held.tokens()?.refresh_token) {
+        await held
+          .refresh()
+          .catch((failure) =>
+            failure?.code === "invalid_grant"
+              ? reauthorize(held)
+              : Promise.reject(failure),
+          );
+      } else {
+        await reauthorize(held);
+      }
+    }
 
     return held.authorization();
   };
