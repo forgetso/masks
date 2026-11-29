@@ -822,7 +822,7 @@ test("a verifier refuses misused proofs", async () => {
   await assert.rejects(verifier.authenticate(good), /already been used/);
 
   const cases = {
-    Bearer: (request) => {
+    "bearer scheme": (request) => {
       request.headers.authorization = `Bearer ${request.token.access_token}`;
     },
     "no proof": (request) => {

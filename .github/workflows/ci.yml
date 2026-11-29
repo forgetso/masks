@@ -20,7 +20,7 @@ jobs:
       - uses: ruby/setup-ruby@v1
         with:
           bundler-cache: true
-          ruby-version: "3.4"
+          ruby-version: "4.0"
       - uses: actions/setup-node@v7
         with:
           node-version-file: server/.node-version
@@ -33,13 +33,13 @@ jobs:
         with:
           go-version-file: go/go.mod
           cache-dependency-path: go/go.sum
-      - uses: astral-sh/setup-uv@v10.3.0
+      - uses: astral-sh/setup-uv@v10.4.0
         with:
           cache-dependency-glob: python/uv.lock
       - name: Install shfmt, which the runner does not ship
         run: |
           curl -fsSL -o /usr/local/bin/shfmt \
-            https://github.com/mvdan/sh/releases/download/v3.14.0/shfmt_v3.14.0_linux_amd64
+            https://github.com/mvdan/sh/releases/download/v3.14.1/shfmt_v3.14.1_linux_amd64
           chmod +x /usr/local/bin/shfmt
       - name: The biome the repo pins, not whatever npx would fetch
         run: |
@@ -121,7 +121,7 @@ jobs:
         working-directory: python
     steps:
       - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10.3.0
+      - uses: astral-sh/setup-uv@v10.4.0
         with:
           python-version: ${{ matrix.python }}
           cache-dependency-glob: python/uv.lock
@@ -318,7 +318,7 @@ jobs:
         with:
           go-version-file: go/go.mod
           cache-dependency-path: go/go.sum
-      - uses: astral-sh/setup-uv@v10.3.0
+      - uses: astral-sh/setup-uv@v10.4.0
         with:
           python-version: "3.13"
       - name: The SDKs the live run drives

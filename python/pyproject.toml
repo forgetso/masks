@@ -52,8 +52,7 @@ build-backend = "hatchling.build"
 packages = ["src/masks"]
 
 [tool.uv]
-exclude-newer = "2026-09-28T00:00:00Z"
-exclude-newer-package = { certifi = "2026-10-21T00:00:00Z" }
+exclude-newer = "2026-11-29T00:00:00Z"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

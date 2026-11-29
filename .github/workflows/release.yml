@@ -92,7 +92,7 @@ jobs:
         working-directory: client
         run: bundle exec rake test
 
-      - uses: rubygems/configure-rubygems-credentials@v2.1.0
+      - uses: rubygems/configure-rubygems-credentials@v2.2.0
 
       - name: Build
         working-directory: client
@@ -142,7 +142,7 @@ jobs:
           SECRET_KEY_BASE_DUMMY: "1"
         run: npm ci && bin/rake masks:engine_assets
 
-      - uses: rubygems/configure-rubygems-credentials@v2.1.0
+      - uses: rubygems/configure-rubygems-credentials@v2.2.0
 
       - name: Build
         working-directory: engine
@@ -272,7 +272,7 @@ jobs:
         with:
           ref: ${{ needs.release-please.outputs.python_tag }}
 
-      - uses: astral-sh/setup-uv@v10.3.0
+      - uses: astral-sh/setup-uv@v10.4.0
         with:
           cache-dependency-glob: python/uv.lock
 
@@ -285,7 +285,7 @@ jobs:
         run: uv build
 
       - name: Publish
-        uses: pypa/gh-action-pypi-publish@v1.14.2
+        uses: pypa/gh-action-pypi-publish@v1.14.3
         with:
           packages-dir: python/dist
 

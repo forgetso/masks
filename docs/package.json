@@ -14,21 +14,21 @@
     "reference": "node bin/reference.mjs src/content/docs/reference/javascript/client.mdx && node bin/parity.mjs && node bin/errors.mjs"
   },
   "dependencies": {
-    "@astrojs/react": "^7.1.0",
-    "@astrojs/starlight": "^0.42.6",
-    "@graphiql/react": "^0.39.1",
-    "@types/react": "^19.3.0",
+    "@astrojs/react": "^7.1.9",
+    "@astrojs/starlight": "^0.43.2",
+    "@graphiql/react": "^1.0.2",
+    "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
-    "astro": "^7.4.0",
-    "graphiql": "^5.4.0",
-    "graphql": "^17.0.2",
+    "astro": "^7.4.13",
+    "graphiql": "^6.0.1",
+    "graphql": "^17.1.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
-    "starlight-links-validator": "0.27.0",
+    "starlight-links-validator": "0.27.1",
     "typedoc": "^0.28.20",
-    "typedoc-plugin-markdown": "^4.14.0",
+    "typedoc-plugin-markdown": "^4.14.1",
     "typescript": "^6.0.3"
   }
 }
