@@ -47,6 +47,13 @@ secrets, apart from the app around it.
 7. Open `/auth/login`, or `/login` on the subdomain, and set up the first account with the setup
    token.
 
+Mounted at a path, masks also answers discovery at the root, with the path after the document:
+
+```
+GET /.well-known/openid-configuration/auth
+GET /.well-known/oauth-authorization-server/auth
+```
+
 ## A database of its own
 
 masks keeps its tables in a database of its own. Add it to `config/database.yml` in each

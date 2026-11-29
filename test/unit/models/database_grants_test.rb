@@ -6,22 +6,22 @@ class DatabaseGrantsTest < ActiveSupport::TestCase
   test "the serving role is handed table and sequence access" do
     skip "this database has no #{ANOTHER_ROLE} role to grant to" unless role?(ANOTHER_ROLE)
 
-    DatabaseGrants.grant!(connection, ANOTHER_ROLE)
+    Masks::Server::DatabaseGrants.grant!(connection, ANOTHER_ROLE)
 
     %w[SELECT INSERT UPDATE DELETE].each { |privilege| assert holds?("actors", privilege), privilege }
     %w[TRUNCATE REFERENCES TRIGGER].each { |privilege| assert_not holds?("actors", privilege), privilege }
   end
 
   test "granting to the role that migrates is refused" do
-    refused = assert_raises(DatabaseGrants::Refused) do
-      DatabaseGrants.grant!(connection, connection.select_value("SELECT current_user"))
+    refused = assert_raises(Masks::Server::DatabaseGrants::Refused) do
+      Masks::Server::DatabaseGrants.grant!(connection, connection.select_value("SELECT current_user"))
     end
 
     assert_match "MASKS_MIGRATION_USER", refused.message
   end
 
   test "granting to nobody is refused" do
-    assert_raises(DatabaseGrants::Refused) { DatabaseGrants.grant!(connection, nil) }
+    assert_raises(Masks::Server::DatabaseGrants::Refused) { Masks::Server::DatabaseGrants.grant!(connection, nil) }
   end
 
   private

@@ -14,6 +14,16 @@ class EngineModeTest
     assert_equal "http://app.test/auth/.well-known/jwks.json", discovery["jwks_uri"]
   end
 
+  test "discovery under a path also answers at the root, with the path after the document" do
+    %w[openid-configuration oauth-authorization-server].each do |document|
+      get "/.well-known/#{document}/auth"
+
+      assert_response :success, document
+      assert_equal "http://app.test/auth", JSON.parse(response.body)["issuer"]
+      assert_equal "http://app.test/auth/token", JSON.parse(response.body)["token_endpoint"]
+    end
+  end
+
   test "discovery on a subdomain names an issuer with no path" do
     host! "auth.app.test"
 

@@ -1,4 +1,11 @@
 namespace :masks do
+  desc "Grant MASKS_SERVING_USER the table access it serves with, run as the role that migrates"
+  task grants: :environment do
+    Masks::Server::DatabaseGrants.grant_everywhere!(ENV["MASKS_SERVING_USER"])
+  rescue Masks::Server::DatabaseGrants::Refused => e
+    abort "masks: #{e.message}"
+  end
+
   desc "Ensure every tenant named by MASKS_TENANTS exists, and print the setup token of any not yet set up"
   task tenants: :environment do
     Masks::Server::MasterKey.check!
@@ -22,6 +29,11 @@ namespace :masks do
       digest = File.exist?(config.config_path) ? Digest::SHA256.file(config.config_path).hexdigest : config.config_path
       applied = Masks::Server::BootTask.once("config", fingerprint: digest) { Masks::Server::Declared.apply! }
       announce.call(applied, ->(said) { said })
+    end
+
+    if Masks::Server::Authenticator.none?
+      Masks::Server::RefreshAuthenticatorsJob.perform_later
+      puts "masks: the passkey authenticator list is empty, so a refresh is queued"
     end
 
     if config.recover.present?

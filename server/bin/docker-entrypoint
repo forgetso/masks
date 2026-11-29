@@ -125,7 +125,6 @@ if [ "$serving" == "true" ]; then
     ./bin/rails db:prepare masks:grants
 
   ./bin/rails masks:tenants
-  ./bin/rails runner 'Masks::Server::RefreshAuthenticatorsJob.perform_later if Masks::Server::Authenticator.none?'
 fi
 
 if [ -n "$postgres_pid" ]; then

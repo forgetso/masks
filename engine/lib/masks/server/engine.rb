@@ -51,6 +51,10 @@ module Masks
                            ]
       end
 
+      initializer "masks_server.well_known" do |app|
+        app.routes.append { Masks::Server::WellKnown.draw(self, app.routes) }
+      end
+
       initializer "masks_server.migrations", after: :load_config_initializers do |app|
         next if app.config.masks.mode == :engine
         next if app.root.to_s == root.to_s
