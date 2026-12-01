@@ -59,8 +59,8 @@
         name givenName familyName middleName profileUrl pictureUrl websiteUrl
         gender birthdate zoneinfo locale
         photoUploaded avatars { photo identicon initials }
-        sessions { id ipAddress userAgent authenticatedAt expiresAt }
-        devices { id label category known ipAddress userAgent lastSeenAt blockedAt }
+        sessions { id ipAddress location userAgent authenticatedAt expiresAt }
+        devices { id label category known ipAddress location userAgent lastSeenAt blockedAt }
         connections {
           id subject label email emailVerified connectedAt signedInAt delegable
           provider { key name }
@@ -76,7 +76,7 @@
           device { id label }
         }
         events(limit: 25) {
-          id action label createdAt ipAddress details
+          id action label createdAt ipAddress location details
           actor { uuid identifier }
           by { uuid identifier }
           client { clientId name }

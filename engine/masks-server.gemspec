@@ -35,6 +35,7 @@ Gem::Specification.new do |spec|
   spec.add_dependency "webauthn", "~> 3.4"
   spec.add_dependency "fido_metadata", "~> 0.5"
   spec.add_dependency "device_detector", "~> 1.1"
+  spec.add_dependency "maxmind-db", "~> 1.2"
   spec.add_dependency "graphql", "~> 2.6"
   spec.add_dependency "premailer-rails", "~> 1.12"
   spec.add_dependency "ruby-vips", "~> 2.2"

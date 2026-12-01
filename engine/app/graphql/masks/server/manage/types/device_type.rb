@@ -10,12 +10,17 @@ module Masks
           field :known, Boolean, null: false
           field :user_agent, String
           field :ip_address, String
+          field :location, String
           field :last_seen_at, GraphQL::Types::ISO8601DateTime, null: false
           field :blocked_at, GraphQL::Types::ISO8601DateTime
           field :created_at, GraphQL::Types::ISO8601DateTime, null: false
 
           field :actors, [ ActorType ], null: false
           field :sessions, [ "Masks::Server::Manage::Types::SessionType" ], null: false
+
+          def location
+            Locations.describe(object.ip_address)
+          end
 
           def known
             object.known?

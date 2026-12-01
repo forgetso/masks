@@ -508,6 +508,7 @@ type Device {
   known: Boolean!
   label: String!
   lastSeenAt: ISO8601DateTime!
+  location: String
   name: String
   sessions: [Session!]!
   userAgent: String
@@ -590,6 +591,7 @@ type Event {
   id: ID!
   ipAddress: String
   label: String!
+  location: String
   organization: Organization
   userAgent: String
 }
@@ -2244,6 +2246,7 @@ type Session {
   expiresAt: ISO8601DateTime!
   id: ID!
   ipAddress: String
+  location: String
   revokedAt: ISO8601DateTime
   userAgent: String
 }

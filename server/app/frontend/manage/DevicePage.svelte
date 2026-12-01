@@ -15,15 +15,15 @@
   const QUERY = `
     query Device($id: ID!) {
       device(id: $id) {
-        id label name category known ipAddress userAgent lastSeenAt blockedAt createdAt
+        id label name category known ipAddress location userAgent lastSeenAt blockedAt createdAt
         actors { uuid identifier }
         sessions {
-          id ipAddress userAgent authenticatedAt expiresAt
+          id ipAddress location userAgent authenticatedAt expiresAt
           actor { uuid identifier }
         }
       }
       events(device: $id, limit: 25) {
-        id action label createdAt ipAddress details
+        id action label createdAt ipAddress location details
         actor { uuid identifier }
         by { uuid identifier }
         client { clientId name }
@@ -86,6 +86,7 @@
       ? [
           { term: t("device.facts.kind"), value: device.category },
           { term: t("device.facts.ip_address"), value: device.ipAddress, mono: true },
+          { term: t("device.facts.location"), value: device.location },
           { term: t("device.facts.user_agent"), value: device.userAgent, mono: true },
           { term: t("device.facts.first_seen"), value: day(device.createdAt) },
           { term: t("device.facts.last_seen"), value: moment(device.lastSeenAt) },
@@ -161,7 +162,10 @@
                     >
                       {session.actor.identifier}
                     </Link>
-                    <span class="font-mono text-xs opacity-80">{session.ipAddress ?? "—"}</span>
+                    <span class="text-xs opacity-80">
+                      <span class="font-mono">{session.ipAddress ?? "—"}</span>
+                      {#if session.location}<span class="ml-2">{session.location}</span>{/if}
+                    </span>
                   </div>
 
                   <div class="flex flex-wrap gap-x-4 text-xs opacity-80">

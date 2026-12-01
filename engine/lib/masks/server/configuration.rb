@@ -17,6 +17,7 @@ module Masks
         config.recover = ENV["MASKS_RECOVER"].presence
         config.config_path = ENV["MASKS_CONFIG"].presence
         config.themes_path = ENV["MASKS_THEMES_PATH"].presence
+        config.geoip_path = ENV["MASKS_GEOIP_PATH"].presence
         config.docs_url = ENV.fetch("MASKS_DOCS_URL", "https://masks.pages.dev")
         config.public_origin_template = ENV["MASKS_PUBLIC_ORIGIN_TEMPLATE"].presence
         config.pin_origin = !::Rails.env.local?
@@ -114,6 +115,8 @@ module Masks
                 "proxy's certificate check at /tls/allowed, or to false, or leave it unset, to keep " \
                 "that path closed."
         end
+
+        Locations.check!(config.geoip_path) unless building
 
         return if local || building
 

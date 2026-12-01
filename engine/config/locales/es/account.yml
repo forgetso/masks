@@ -144,6 +144,7 @@ es:
           blocked: "Bloqueado"
         seen: "Visto por última vez hace %{age}."
         from: "Usado por última vez desde %{address}."
+        near: "Cerca de %{place}."
         skips_code: "Este dispositivo no tiene que escribir un código."
         sign_out: "Cerrar la sesión de este dispositivo"
         save_name: "Guardar nombre"

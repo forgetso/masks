@@ -144,6 +144,7 @@ en:
           blocked: "Blocked"
         seen: "Last seen %{age} ago."
         from: "Last used from %{address}."
+        near: "Near %{place}."
         skips_code: "This device does not have to enter a code."
         sign_out: "Sign this device out"
         save_name: "Save name"

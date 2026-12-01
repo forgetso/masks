@@ -144,6 +144,7 @@ fr:
           blocked: "Bloqué"
         seen: "Vu pour la dernière fois il y a %{age}."
         from: "Dernière utilisation depuis %{address}."
+        near: "Près de %{place}."
         skips_code: "Cet appareil n’a pas besoin de saisir de code."
         sign_out: "Déconnecter cet appareil"
         save_name: "Enregistrer le nom"

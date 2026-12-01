@@ -13,6 +13,7 @@ en:
       facts:
         kind: "Kind"
         ip_address: "IP address"
+        location: "Location"
         user_agent: "User agent"
         first_seen: "First seen"
         last_seen: "Last seen"

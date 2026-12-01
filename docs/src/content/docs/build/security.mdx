@@ -201,12 +201,39 @@ masks emails an actor when something changes on their account.
 - When the email address changes, masks also warns the previous address. This warning goes out
   even if the old address was not confirmed or the actor turned the group off.
 - Each email names the device and the IP address the change came from, in the actor's time zone.
+  With a [location database](#where-a-sign-in-came-from), it names the city and country too.
 - An email about an approved app, such as one sent while someone signs in to it, is headed by that
   app's logo and name. Every other email is headed by the tenant. An app nobody approved never heads
   an email, so a self-registered app cannot use the tenant's mail to pass as someone else.
 
 To preview every email masks sends, open **Settings**, then **Messages**, then **Templates** in
 `/manage`. Each preview uses sample actors and the tenant's own name and links.
+
+### Where a sign-in came from
+
+Every device, session, and security email carries the IP address a request came from. To name the
+place as well, give the server a MaxMind-format database with `MASKS_GEOIP_PATH`:
+
+```yaml
+services:
+  masks:
+    environment:
+      MASKS_GEOIP_PATH: /rails/geoip/GeoLite2-City.mmdb
+    volumes:
+      - ./GeoLite2-City.mmdb:/rails/geoip/GeoLite2-City.mmdb:ro
+```
+
+- masks looks each address up in that file, on this server. It sends nothing to MaxMind or to anyone
+  else.
+- The place is the city and the country, in the account's language when the file has it. A country
+  database names the country alone. An address the file does not know shows the IP address alone.
+- The place appears on the account page under each device, in `/manage` on devices, sessions, and
+  activity, and in every security email beside the IP address.
+- The server refuses to boot when the path names a file that is missing or is not a MaxMind-format
+  database. Without the variable, nothing changes.
+- [GeoLite2](https://dev.maxmind.com/geoip/geolite2-free-geolocation-data) is free with a MaxMind
+  account. Its license asks you to keep the file current, and MaxMind's `geoipupdate` does that on
+  a schedule. Restart masks after the file changes.
 
 ### Editing an email template
 

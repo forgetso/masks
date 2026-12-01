@@ -8,6 +8,7 @@ module Masks
           field :label, String, null: false
           field :created_at, GraphQL::Types::ISO8601DateTime, null: false
           field :ip_address, String
+          field :location, String
           field :user_agent, String
           field :details, GraphQL::Types::JSON, null: false
 
@@ -16,6 +17,10 @@ module Masks
           field :client, ClientType
           field :device, DeviceType
           field :organization, "Masks::Server::Manage::Types::OrganizationType"
+
+          def location
+            Locations.describe(object.ip_address)
+          end
 
           def label
             I18n.t("events.actions.#{object.action}", default: object.action)

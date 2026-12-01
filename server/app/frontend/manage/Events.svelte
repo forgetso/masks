@@ -32,6 +32,7 @@
     [
       ...detailed(event.details).map(([key, value]) => `${key} ${value.replace(UUID, "$1…")}`),
       event.ipAddress,
+      event.location,
       event.device?.label,
     ].filter(Boolean);
 </script>

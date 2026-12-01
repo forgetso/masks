@@ -19,7 +19,7 @@
   const pages = createPages();
 
   const FIELDS = `
-    id action label createdAt ipAddress userAgent details
+    id action label createdAt ipAddress location userAgent details
     actor { uuid identifier }
     by { uuid identifier }
     client { clientId name }

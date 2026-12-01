@@ -27,6 +27,9 @@
               <%= account_text("devices.seen", age: time_ago_in_words(device.last_seen_at)) %>
               <% if device.ip_address.present? %>
                 <%= account_text("devices.from", address: device.ip_address) %>
+                <% if (place = Masks::Server::Locations.describe(device.ip_address)) %>
+                  <%= account_text("devices.near", place: place) %>
+                <% end %>
               <% end %>
               <% if trusted.include?(device.id) %>
                 <%= account_text("devices.skips_code") %>

@@ -258,6 +258,12 @@ List only the ranges you mean to allow.
 | --- | --- | --- |
 | `MASKS_THEMES_PATH` | `/rails/themes` | The folder of theme stylesheets. masks reads it at boot. See [themes](/build/themes/). |
 
+### Location
+
+| Variable | Default | |
+| --- | --- | --- |
+| `MASKS_GEOIP_PATH` | none | A MaxMind-format database file, such as `GeoLite2-City.mmdb`. With it, the account page, `/manage`, and the security emails name the city and country an IP address resolves to. masks reads the file on this server and sends nothing out. See [where a sign-in came from](/build/security/#where-a-sign-in-came-from). |
+
 ### Links
 
 | Variable | Default | |

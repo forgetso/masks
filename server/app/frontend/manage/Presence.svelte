@@ -70,7 +70,10 @@
           {#each sessions as session (session.id)}
             <li class="slat">
               <div class="flex items-baseline justify-between gap-3">
-                <span class="font-mono text-sm">{session.ipAddress ?? "—"}</span>
+                <span class="text-sm">
+                  <span class="font-mono">{session.ipAddress ?? "—"}</span>
+                  {#if session.location}<span class="ml-2 text-xs opacity-80">{session.location}</span>{/if}
+                </span>
                 <button type="button" class="link text-xs text-error" onclick={() => revoke(session)}>
                   {t("presence.revoke")}
                 </button>
@@ -146,6 +149,7 @@
 
               <div class="flex flex-wrap gap-x-4 text-xs opacity-80">
                 <span class="font-mono">{device.ipAddress ?? "—"}</span>
+                {#if device.location}<span>{device.location}</span>{/if}
                 <span title={moment(device.lastSeenAt)}>{t("presence.last_seen", { when: since(device.lastSeenAt) })}</span>
               </div>
             </li>

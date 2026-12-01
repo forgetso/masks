@@ -8,10 +8,15 @@ module Masks
           field :device, "Masks::Server::Manage::Types::DeviceType"
           field :user_agent, String
           field :ip_address, String
+          field :location, String
           field :authenticated_at, GraphQL::Types::ISO8601DateTime
           field :expires_at, GraphQL::Types::ISO8601DateTime, null: false
           field :revoked_at, GraphQL::Types::ISO8601DateTime
           field :created_at, GraphQL::Types::ISO8601DateTime, null: false
+
+          def location
+            Locations.describe(object.ip_address)
+          end
         end
       end
     end

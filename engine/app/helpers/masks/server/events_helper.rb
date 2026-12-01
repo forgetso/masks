@@ -12,7 +12,7 @@ module Masks
       end
 
       def event_where(event)
-        [ event.device&.label, event.ip_address ].compact_blank.join(" · ")
+        Notifications.where(event)
       end
     end
   end

@@ -13,6 +13,7 @@ de:
       facts:
         kind: "Art"
         ip_address: "IP-Adresse"
+        location: "Ort"
         user_agent: "User-Agent"
         first_seen: "Zuerst gesehen"
         last_seen: "Zuletzt gesehen"

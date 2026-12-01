@@ -27,7 +27,7 @@
       worrying: eventCount(grave: true, since: $since)
       gravest: events(grave: true, since: $since, limit: 1) { id label createdAt }
       latest: events(limit: 40) {
-        id action label createdAt ipAddress details
+        id action label createdAt ipAddress location details
         actor { uuid identifier }
         by { uuid identifier }
         client { clientId name }

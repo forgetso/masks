@@ -1,10 +1,12 @@
 module Masks
   module Server
     require "test_helper"
+    require_relative "../support/geoip"
     require "vips"
 
     class ManageApiTest < ActionDispatch::IntegrationTest
       include ActiveJob::TestHelper
+      include Geoip
 
       setup do
         host! host_for(@tenant)
@@ -1700,6 +1702,35 @@ module Masks
             Namespace.create!(name: name, resource: resource, client: holder, claimed_at: Time.current)
           end
         end
+      test "devices, sessions, and activity carry the place an address resolves to when the server has a location database" do
+        with_geoip do
+          held = bearer
+
+          within(@tenant) do
+            Device.identify(nil, user_agent: "Mozilla/5.0", ip_address: "203.0.113.9")
+            Event.record!(Event::SESSION_REVOKED, actor: @actor, device: nil, ip_address: "198.51.100.4")
+          end
+
+          body = ask(<<~GQL, held)
+            query {
+              devices { ipAddress location }
+              actors { sessions { ipAddress location } }
+              events { action ipAddress location }
+            }
+          GQL
+
+          assert_nil body["errors"], body["errors"].to_s
+
+          berlin = body.dig("data", "devices").find { |device| device["ipAddress"] == "203.0.113.9" }
+
+          assert_equal "Berlin, Germany", berlin["location"]
+          assert_nil body.dig("data", "actors").sole["sessions"].sole["location"]
+
+          revoked = body.dig("data", "events").find { |event| event["action"] == Event::SESSION_REVOKED }
+
+          assert_equal "Canada", revoked["location"]
+        end
+      end
     end
   end
 end

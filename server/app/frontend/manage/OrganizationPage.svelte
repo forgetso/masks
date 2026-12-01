@@ -38,7 +38,7 @@
           actor { uuid identifier }
         }
         events {
-          id action label createdAt ipAddress details
+          id action label createdAt ipAddress location details
           actor { uuid identifier } by { uuid identifier } client { clientId name } device { id label }
         }
       }

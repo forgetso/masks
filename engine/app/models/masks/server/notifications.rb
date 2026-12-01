@@ -129,7 +129,7 @@ module Masks
         end
 
         def where(event)
-          [ event.device&.label, event.ip_address ].compact_blank.join(" · ")
+          [ event.device&.label, event.ip_address, Locations.describe(event.ip_address) ].compact_blank.join(" · ")
         end
 
         def at(event, actor)

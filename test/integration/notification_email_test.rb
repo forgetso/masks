@@ -1,9 +1,11 @@
 module Masks
   module Server
     require "test_helper"
+    require_relative "../support/geoip"
 
     class NotificationEmailTest < ActionDispatch::IntegrationTest
       include ActiveJob::TestHelper
+      include Geoip
 
       setup do
         host! host_for(@tenant)
@@ -179,6 +181,18 @@ module Masks
 
         Notifications::ALWAYS.each do |action|
           assert_select "input[type=checkbox][value=?]", action, count: 0
+        end
+      end
+      test "a sign-in email names the place the address resolves to when the server has a location database" do
+        with_mailer do
+          with_geoip do
+            mail = delivered do
+              within(@tenant) { Event.record!(Event::SESSION_STARTED, actor: @actor, device: nil, ip_address: "203.0.113.9") }
+            end.find { |sent| sent.subject.include?("Signed in") }
+
+            assert mail, "no email announced the sign-in"
+            assert_includes mail.text_part.body.to_s, "203.0.113.9 · Berlin, Germany"
+          end
         end
       end
     end

@@ -19,7 +19,7 @@
   const QUERY = `
     query Devices($blocked: Boolean, $unattached: Boolean, $agent: String, $limit: Int) {
       devices(blocked: $blocked, unattached: $unattached, agent: $agent, limit: $limit) {
-        id label category known ipAddress userAgent lastSeenAt blockedAt
+        id label category known ipAddress location userAgent lastSeenAt blockedAt
         actors { uuid identifier }
         sessions { id }
       }
@@ -282,8 +282,9 @@
                 {/if}
               </td>
 
-              <td class="hidden font-mono text-xs opacity-85 md:table-cell">
-                {device.ipAddress ?? "—"}
+              <td class="hidden text-xs opacity-85 md:table-cell">
+                <span class="font-mono">{device.ipAddress ?? "—"}</span>
+                {#if device.location}<span class="block opacity-80">{device.location}</span>{/if}
               </td>
 
               <td class="text-xs whitespace-nowrap opacity-85" title={moment(device.lastSeenAt)}>

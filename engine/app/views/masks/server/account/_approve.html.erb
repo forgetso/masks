@@ -23,6 +23,9 @@
                   <%= account_text("approve.asked", age: time_ago_in_words(approving.created_at)) %>
                   <% if asking&.ip_address.present? %>
                     <%= account_text("devices.from", address: asking.ip_address) %>
+                    <% if (place = Masks::Server::Locations.describe(asking.ip_address)) %>
+                      <%= account_text("devices.near", place: place) %>
+                    <% end %>
                   <% end %>
                 </span>
               </div>
