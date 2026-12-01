@@ -210,17 +210,22 @@ some apps use to look up accounts and check passwords. See [LDAP](/build/ldap/).
 | `RAILS_LOG_LEVEL` | `info` | `debug`, `info`, `warn`, `error`, or `fatal`. Production only. |
 | `RAILS_ASSUME_SSL` | `true` | Treats every request as HTTPS, except a request to `localhost`, a `.localhost` name, `127.0.0.1`, or `[::1]`. Use it when a proxy in front of masks handles TLS. Production only. |
 | `RAILS_FORCE_SSL` | `true` | Redirects HTTP to HTTPS and sends the `Strict-Transport-Security` header. It skips the same local names as `RAILS_ASSUME_SSL`. Production only. |
-| `MASKS_TRUSTED_PROXIES` | none | The addresses or address ranges of the proxies in front of masks, separated by commas. masks adds them to the private ranges Rails already trusts. |
+| `MASKS_TRUSTED_PROXIES` | unset | The addresses or address ranges of the proxies in front of masks, separated by commas, or `none`. When it is set, masks trusts only these addresses and its own loopback. When it is unset, masks trusts the private ranges Rails trusts by default. |
 | `SECRET_KEY_BASE_DUMMY` | unset | Boots with a throwaway secret and skips the production checks above. Use it for build steps only. A server running with it set is not secure. |
 
 A proxy passes on the visitor's IP address in headers. masks reads `X-Forwarded-For`,
-`X-Forwarded-Host`, `Client-IP`, and `Forwarded` only on a request from a trusted proxy. It drops
+`X-Forwarded-Host`, `X-Forwarded-Uri`, `X-Original-URL`, `X-Forwarded-Method`, `Client-IP`, and
+`Forwarded` only on a request from a trusted proxy. It drops
 these headers from every other request, so a visitor cannot claim a false address. Rate limits and
 risk checks use the address that results.
 
-Set `MASKS_TRUSTED_PROXIES` when a proxy on a public address, such as a CDN (content delivery
-network), forwards requests to masks. If you leave it unset, every visitor appears to come from
-that proxy's address, and they all share one set of rate limits.
+Set `MASKS_TRUSTED_PROXIES` to the proxy's address in every production deployment. When it is
+unset, masks trusts every private address, which is right for a proxy on the same network and wrong
+for a container published straight to a port: there, every visitor arrives from the container
+network's gateway, and each one could name its own address in `X-Forwarded-For` and start its rate
+limits over. Set it to `none` when nothing forwards to masks. A proxy on a public address, such as a
+CDN (content delivery network), has to be named too, or every visitor appears to come from that
+proxy's address and they all share one set of rate limits.
 
 masks notices both mistakes. When forwarded headers arrive from an address it does not trust, or a
 trusted proxy forwards plain HTTP without redirecting to HTTPS, masks writes a line that starts with

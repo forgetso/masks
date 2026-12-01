@@ -164,3 +164,4 @@ en:
     unknown: "No app behind a proxy is registered at that address."
     not_admitted: "Your account may not use %{app}."
     denied: "This page of %{app} is closed to everyone."
+    unbound: "Open the app itself to sign in. Its proxy sends you here with what masks needs."

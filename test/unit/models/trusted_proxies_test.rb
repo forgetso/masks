@@ -29,11 +29,49 @@ module Masks
         assert_empty host
       end
 
-      test "the private ranges Rails trusts by default are still trusted" do
+      test "the private ranges Rails trusts by default are trusted only while no proxy is named" do
+        unset = Configuration.trusted_proxies(nil)
+        named = Configuration.trusted_proxies("203.0.113.0/24")
+        none = Configuration.trusted_proxies("none")
+
+        assert_equal "198.51.100.7", seen(unset, peer: "10.0.0.2", "HTTP_X_FORWARDED_FOR" => "198.51.100.7").first
+        assert_equal "198.51.100.7", seen(unset, peer: "::ffff:10.0.0.2", "HTTP_X_FORWARDED_FOR" => "198.51.100.7").first
+        assert_equal "10.0.0.2", seen(named, peer: "10.0.0.2", "HTTP_X_FORWARDED_FOR" => "198.51.100.7").first
+        assert_equal "198.51.100.7", seen(named, peer: "127.0.0.1", "HTTP_X_FORWARDED_FOR" => "198.51.100.7").first
+        assert_equal "10.0.0.2", seen(none, peer: "10.0.0.2", "HTTP_X_FORWARDED_FOR" => "198.51.100.7").first
+        assert_equal "198.51.100.7", seen(none, peer: "::1", "HTTP_X_FORWARDED_FOR" => "198.51.100.7").first
+      end
+
+      def stashed(proxies, peer:, path: "/forward-auth", **headers)
+        env = Rack::MockRequest.env_for(path, "REMOTE_ADDR" => peer, **headers)
+        seen = nil
+        app = ->(held) { seen = held; [ 200, {}, [] ] }
+
+        ForwardedApp.new(app, proxies).call(env)
+
+        [ seen[ForwardedApp::KEY], seen["HTTP_X_ORIGINAL_URL"] ]
+      end
+
+      test "the app a proxy stands for is read only from a trusted proxy, and the header never reaches the request otherwise" do
         proxies = Configuration.trusted_proxies("203.0.113.0/24")
 
-        assert_equal "198.51.100.7", seen(proxies, peer: "10.0.0.2", "HTTP_X_FORWARDED_FOR" => "198.51.100.7").first
-        assert_equal "198.51.100.7", seen(proxies, peer: "::ffff:10.0.0.2", "HTTP_X_FORWARDED_FOR" => "198.51.100.7").first
+        moved, left = stashed(proxies, peer: "203.0.113.5", "HTTP_X_ORIGINAL_URL" => "https://dash.example.com/r")
+        assert_equal({ "HTTP_X_ORIGINAL_URL" => "https://dash.example.com/r" }, moved)
+        assert_nil left
+
+        moved, left = stashed(proxies, peer: "198.51.100.9", "HTTP_X_ORIGINAL_URL" => "https://dash.example.com/r")
+        assert_nil moved
+        assert_nil left
+      end
+
+      test "the method and address a proxy forwards are dropped from a visitor nobody named" do
+        proxies = Configuration.trusted_proxies(nil)
+        seen = through(proxies, peer: "203.0.113.5", "HTTP_X_FORWARDED_METHOD" => "DELETE",
+                                                     "HTTP_X_FORWARDED_URI" => "/admin", "HTTP_X_ORIGINAL_URL" => "https://a/b")
+
+        assert_nil seen["HTTP_X_FORWARDED_METHOD"]
+        assert_nil seen["HTTP_X_FORWARDED_URI"]
+        assert_nil seen["HTTP_X_ORIGINAL_URL"]
       end
 
       def through(proxies, peer:, status: 200, location: nil, **headers)

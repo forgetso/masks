@@ -26,13 +26,16 @@ module Masks
         within { @client.update!(forward_auth_rules: rules) }
       end
 
-      def forwarded(uri, cookie: nil, from: nil, peer: PROXY, method: nil, bearer: nil, **params)
+      def forwarded(uri, cookie: nil, start: nil, from: nil, peer: PROXY, method: nil, bearer: nil, **params)
         target = URI.parse(uri)
         headers = { "X-Forwarded-Proto" => target.scheme, "X-Forwarded-Host" => target.host,
                     "X-Forwarded-Uri" => target.request_uri, "REMOTE_ADDR" => peer }
         headers["X-Forwarded-For"] = from if from
         headers["X-Forwarded-Method"] = method if method
-        headers["Cookie"] = "#{ForwardSession::COOKIE}=#{cookie}" if cookie
+        jar = []
+        jar << "#{ForwardSession::COOKIE}=#{cookie}" if cookie
+        jar << "#{ForwardCode::COOKIE}=#{start}" if start
+        headers["Cookie"] = jar.join("; ") if jar.any?
         headers["Authorization"] = "Bearer #{bearer}" if bearer
 
         get "/forward-auth", params: params, headers: headers
@@ -42,14 +45,25 @@ module Masks
         integration_session.remote_addr = address
       end
 
-      def handed_cookie
+      def handed(name)
         Array(response.headers["Set-Cookie"]).flat_map { |line| line.split("\n") }
-          .find { |line| line.start_with?("#{ForwardSession::COOKIE}=") }&.then { |line| line[/=([^;]+)/, 1] }
+          .find { |line| line.start_with?("#{name}=") }&.then { |line| line[/=([^;]+)/, 1] }
+      end
+
+      def handed_cookie
+        handed(ForwardSession::COOKIE)
+      end
+
+      def start!(rd)
+        @start = ForwardCode.start
+
+        get "/forward-auth/start", params: { bind: ForwardCode.bind(@start), rd: rd }
       end
 
       def finish(from: nil)
+        start = handed(ForwardCode::COOKIE)
         get response.location
-        forwarded(response.location, from: from)
+        forwarded(response.location, start: start, from: from)
 
         handed_cookie
       end
@@ -97,10 +111,10 @@ module Masks
         assert_response :ok
         assert_nil response.headers["Remote-User"]
 
-        get "/forward-auth/start", params: { rd: "#{APP}/share/x" }
+        start!("#{APP}/share/x")
         assert_redirected_to "#{APP}/share/x"
 
-        get "/forward-auth/start", params: { rd: "#{APP}/reports" }
+        start!("#{APP}/reports")
         assert_response :forbidden
       end
 
@@ -115,7 +129,7 @@ module Masks
         forwarded("#{APP}/admin/users", cookie: secret)
         assert_response :forbidden
 
-        get "/forward-auth/start", params: { rd: "#{APP}/admin/users" }
+        start!("#{APP}/admin/users")
         assert_response :forbidden
         assert_match "closed to everyone", response.body
       end
@@ -177,8 +191,8 @@ module Masks
         body = identify
         refute_equal "second-factor", body["prompt"]
 
-        get "/forward-auth/start", params: { rd: "#{APP}/reports" }
-        forwarded(response.location, from: HOME)
+        start!("#{APP}/reports")
+        forwarded(response.location, start: @start, from: HOME)
         secret = handed_cookie
 
         forwarded("#{APP}/reports", cookie: secret, from: HOME)
@@ -208,8 +222,8 @@ module Masks
         forwarded("#{APP}/reports", from: HOME)
         get response.location
         identify
-        get "/forward-auth/start", params: { rd: "#{APP}/reports" }
-        forwarded(response.location, from: HOME)
+        start!("#{APP}/reports")
+        forwarded(response.location, start: @start, from: HOME)
         relaxed = handed_cookie
         assert within { Session.where(actor: @actor).order(:created_at).last.second_factor_skipped? }
 
@@ -217,7 +231,7 @@ module Masks
         forwarded("#{APP}/reports", cookie: relaxed, from: AWAY)
         assert_response :redirect
 
-        get "/forward-auth/start", params: { rd: "#{other}/" }
+        start!("#{other}/")
         assert_redirected_to %r{/login\?return_to=}
         get "/login"
         assert_equal "second-factor", auth_data["prompt"]
@@ -235,7 +249,7 @@ module Masks
         forwarded("#{APP}/")
         get response.location
         identify
-        get "/forward-auth/start", params: { rd: "#{APP}/" }
+        start!("#{APP}/")
         assert_match Client::FORWARD_CALLBACK, response.location
 
         authorize(client_id: app.client_id)
@@ -251,8 +265,8 @@ module Masks
         forwarded("#{APP}/reports")
         get response.location
         identify
-        get "/forward-auth/start", params: { rd: "#{APP}/reports" }
-        forwarded(response.location)
+        start!("#{APP}/reports")
+        forwarded(response.location, start: @start)
         relaxed = handed_cookie
 
         forwarded("#{APP}/reports", cookie: relaxed)
@@ -269,8 +283,8 @@ module Masks
         post "/login", params: { event: "otp", code: current_code(@actor) }, as: :json
         assert_includes within { Session.where(actor: @actor).order(:created_at).last.amr }, Issuer::MULTI_FACTOR
 
-        get "/forward-auth/start", params: { rd: "#{APP}/admin/users" }
-        forwarded(response.location)
+        start!("#{APP}/admin/users")
+        forwarded(response.location, start: @start)
         stepped = handed_cookie
 
         forwarded("#{APP}/admin/users", cookie: stepped)
@@ -344,7 +358,7 @@ module Masks
         assert_response :redirect
 
         forwarded("#{APP}/", from: HOME, peer: AWAY)
-        assert_response :redirect
+        assert_response :bad_request
       end
 
       test "the rules are set and read through the manage API, and a bad one is refused" do

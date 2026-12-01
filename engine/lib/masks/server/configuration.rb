@@ -48,9 +48,13 @@ module Masks
         ranges(value, "MASKS_OUTBOUND_ALLOWED", "List the private ranges masks may call, separated by commas.")
       end
 
+      LOOPBACK = [ IPAddr.new("127.0.0.0/8"), IPAddr.new("::1") ].freeze
+
       def trusted_proxies(value)
-        ActionDispatch::RemoteIp::TRUSTED_PROXIES +
-          ranges(value, "MASKS_TRUSTED_PROXIES", "List the proxies in front of masks, separated by commas.")
+        return ActionDispatch::RemoteIp::TRUSTED_PROXIES if value.to_s.strip.empty?
+        return LOOPBACK if value.to_s.strip.casecmp?("none")
+
+        LOOPBACK + ranges(value, "MASKS_TRUSTED_PROXIES", "List the proxies in front of masks, separated by commas, or none.")
       end
 
       def ranges(value, variable, advice)

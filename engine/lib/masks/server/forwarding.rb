@@ -4,6 +4,7 @@ module Masks
       HEADERS = %w[
         HTTP_X_FORWARDED_FOR HTTP_X_FORWARDED_HOST HTTP_CLIENT_IP HTTP_FORWARDED
         HTTP_X_FORWARDED_PROTO HTTP_X_FORWARDED_SCHEME HTTP_X_FORWARDED_SSL HTTP_X_FORWARDED_PORT
+        HTTP_X_FORWARDED_URI HTTP_X_ORIGINAL_URL HTTP_X_FORWARDED_METHOD HTTP_X_ORIGINAL_METHOD
       ].freeze
       PROTO = "HTTP_X_FORWARDED_PROTO".freeze
 
@@ -29,15 +30,19 @@ module Masks
         [ status, headers, body ]
       end
 
+      def self.trusted?(proxies, address)
+        peer = IPAddr.new(address.to_s.split("%").first)
+        peer = peer.native if peer.ipv4_mapped?
+
+        proxies.any? { |proxy| proxy.include?(peer) }
+      rescue IPAddr::InvalidAddressError, IPAddr::AddressFamilyError
+        false
+      end
+
       private
 
         def trusted?(address)
-          peer = IPAddr.new(address.to_s.split("%").first)
-          peer = peer.native if peer.ipv4_mapped?
-
-          @proxies.any? { |proxy| proxy.include?(peer) }
-        rescue IPAddr::InvalidAddressError, IPAddr::AddressFamilyError
-          false
+          self.class.trusted?(@proxies, address)
         end
 
         def plain?(env)

@@ -164,3 +164,4 @@ de:
     unknown: "Unter dieser Adresse ist keine App hinter einem Proxy registriert."
     not_admitted: "Ihr Konto darf %{app} nicht verwenden."
     denied: "Diese Seite von %{app} ist für alle gesperrt."
+    unbound: "Öffnen Sie die App selbst, um sich anzumelden. Ihr Proxy schickt Sie mit dem, was masks braucht, hierher."

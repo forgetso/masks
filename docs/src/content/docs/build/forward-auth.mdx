@@ -188,14 +188,26 @@ location /masks-auth/ {
   proxy_ssl_server_name on;
 }
 
+location @masks-sign-in {
+  add_header Set-Cookie $masks_cookie;
+  return 302 $masks_sign_in;
+}
+
 location / {
   auth_request /masks-check;
   auth_request_set $remote_user $upstream_http_remote_user;
+  auth_request_set $masks_sign_in $upstream_http_location;
+  auth_request_set $masks_cookie $upstream_http_set_cookie;
   proxy_set_header Remote-User $remote_user;
-  error_page 401 =302 https://auth.example.com/forward-auth/start?rd=$scheme://$http_host$request_uri;
+  error_page 401 = @masks-sign-in;
   proxy_pass http://dash:8080;
 }
 ```
+
+The 401 from masks carries the sign-in address in `Location` and a cookie in `Set-Cookie`. The
+cookie ties the sign-in to this browser, and masks refuses a callback that arrives without it, so
+nginx has to pass both on. A sign-in that starts anywhere but at the app is refused with a message
+that says to open the app.
 
 To pass `Remote-Email`, `Remote-Name`, or `Remote-Groups` too, add an `auth_request_set` and a
 `proxy_set_header` line for each one, as for `Remote-User`.

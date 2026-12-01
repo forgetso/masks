@@ -37,6 +37,7 @@ module Masks
         client = Client.forwarding_to(target)
 
         return render(plain: t("forward_auth.unknown"), status: :not_found) if client.nil?
+        return render(plain: t("forward_auth.unbound"), status: :bad_request) unless ForwardCode.bind?(params[:bind])
 
         decided = client.forward_rules.decide(path: target.path, method: "GET", address: request.remote_ip, actor: current_actor)
 
@@ -53,7 +54,7 @@ module Masks
         return step_up if [ ForwardAuthRules::ONE_FACTOR, ForwardAuthRules::OPEN ].exclude?(decided.outcome) && !current_session.complete?
 
         code = ForwardCode.mint!(actor: current_actor, client: client, session: current_session,
-                                 payload: { "return_to" => target.to_s })
+                                 payload: { "return_to" => target.to_s, "bind" => params[:bind] })
 
         redirect_to "#{client.forward_origin}#{Client::FORWARD_CALLBACK}?code=#{code.secret}", allow_other_host: true
       rescue URI::InvalidURIError
@@ -74,7 +75,10 @@ module Masks
           client = code&.client
 
           return head(:forbidden) if code.nil? || client.nil? || client.forward_origin != Forwarded.origin(target)
+          return head(:forbidden) unless code.bound_to?(cookies[ForwardCode::COOKIE])
           return head(:forbidden) unless code.session&.live? && client.admits?(code.actor)
+
+          cookies.delete(ForwardCode::COOKIE, path: "/")
 
           held = ForwardSession.mint!(actor: code.actor, client: client, session: code.session,
                                       expires_at: code.session.expires_at)
@@ -106,9 +110,17 @@ module Masks
         end
 
         def ask_to_sign_in(target)
-          return head(:unauthorized) if params[:status] == "401"
+          start = ForwardCode.start
 
-          redirect_to forward_auth_start_url(rd: target.to_s), allow_other_host: true
+          cookies[ForwardCode::COOKIE] = {
+            value: start, httponly: true, secure: target.scheme == "https", same_site: :lax, path: "/",
+            expires: ForwardCode::START_LIFETIME.from_now
+          }
+
+          sign_in = forward_auth_start_url(bind: ForwardCode.bind(start), rd: target.to_s)
+          return head(:unauthorized, location: sign_in) if params[:status] == "401"
+
+          redirect_to sign_in, allow_other_host: true
         end
 
         def send_to_login(decided)
