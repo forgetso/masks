@@ -81,13 +81,17 @@ module Masks
           return false unless backup_codes?
 
           digest = self.class.digest_backup_code(code)
-          remaining = backup_code_digests.reject do |held|
-            ActiveSupport::SecurityUtils.secure_compare(held.to_s, digest)
+
+          with_lock do
+            remaining = backup_code_digests.reject do |held|
+              ActiveSupport::SecurityUtils.secure_compare(held.to_s, digest)
+            end
+
+            return false if remaining.length == backup_code_digests.length
+
+            update!(backup_code_digests: remaining)
           end
 
-          return false if remaining.length == backup_code_digests.length
-
-          update!(backup_code_digests: remaining)
           true
         end
 

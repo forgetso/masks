@@ -38,8 +38,8 @@ Masks::Server::Engine.routes.draw do
   get "/login/provider/:key/metadata", to: "provider_metadata#show", as: :login_provider_metadata
   match "/logout", to: "sessions#destroy", via: %i[get post delete], as: :logout
 
-  get "/invite/:token", to: "links#invitation", as: :invitation
-  get "/reset/:token", to: "links#reset", as: :password_reset
+  match "/invite/:token", to: "links#invitation", as: :invitation, via: %i[get post]
+  match "/reset/:token", to: "links#reset", as: :password_reset, via: %i[get post]
   get "/verify/:token", to: "links#verify", as: :email_verification
 
   delete "/account", to: "account#destroy", as: :account

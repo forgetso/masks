@@ -9,6 +9,15 @@ en:
       lede: "Nothing changed on the account."
       sign_in: "Sign in"
 
+    switch:
+      state: "Another account"
+      titles:
+        invitation: "This invitation is for another account"
+        reset: "This reset link is for another account"
+      lede_html: "You are signed in as %{signed_in}. Opening this link signs you out and continues as %{named}."
+      continue: "Continue as %{named}"
+      stay: "Stay signed in"
+
     verified:
       page_title: "Address confirmed"
       state: "Confirmed"

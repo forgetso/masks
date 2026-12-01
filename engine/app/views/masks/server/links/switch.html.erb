@@ -1,0 +1,15 @@
+<% content_for :title, t(".titles.#{@kind}") %>
+<% content_for :surface, "terminus" %>
+
+<span class="state"><%= t(".state") %></span>
+
+<h1 class="prompt-title"><%= t(".titles.#{@kind}") %>.</h1>
+
+<p class="prompt-lede"><%= t(".lede_html", signed_in: tag.strong(current_actor.identifier), named: tag.strong(@held.actor.identifier)) %></p>
+
+<%= form_with url: request.path, method: :post do |form| %>
+  <div class="action-row">
+    <button type="submit" class="action action-grow"><%= t(".continue", named: @held.actor.identifier) %></button>
+    <%= link_to t(".stay"), root_path, class: "action action-quiet action-fit" %>
+  </div>
+<% end %>

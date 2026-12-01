@@ -66,6 +66,20 @@ module Masks
         assert_equal 200, attempt(identifier: other.nickname)
       end
 
+      test "changing the identifier after a first factor passed counts the guesses against the account named" do
+        attacker = create_actor(@tenant, nickname: "attacker", otp: true)
+        limit = Throttle.limit(:account_attempt)
+
+        post "/login", params: { event: "identify", identifier: attacker.nickname }, as: :json
+        post "/login", params: { event: "password", password: "password" }, as: :json
+        assert_response :ok
+
+        limit.times { attempt }
+
+        assert_equal 429, attempt
+        assert within(@tenant) { Event.where(action: Event::LOGIN_REFUSED, actor: @actor).count } >= limit
+      end
+
       test "rewording the identifier does not open a fresh budget for the same account" do
         limit = Throttle.limit(:account_attempt)
         nickname = @actor.nickname

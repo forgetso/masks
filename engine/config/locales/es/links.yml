@@ -9,6 +9,15 @@ es:
       lede: "No cambió nada en la cuenta."
       sign_in: "Iniciar sesión"
 
+    switch:
+      state: "Otra cuenta"
+      titles:
+        invitation: "Esta invitación es para otra cuenta"
+        reset: "Este enlace de restablecimiento es para otra cuenta"
+      lede_html: "Has iniciado sesión como %{signed_in}. Abrir este enlace cierra tu sesión y continúa como %{named}."
+      continue: "Continuar como %{named}"
+      stay: "Seguir con la sesión"
+
     verified:
       page_title: "Dirección confirmada"
       state: "Confirmada"

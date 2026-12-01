@@ -72,6 +72,24 @@ module Masks
         end
       end
 
+      test "a reset link opened while signed in as someone else asks before switching accounts" do
+        other = create_actor(@tenant, nickname: "other")
+        sign_in_as(other)
+        reset = open_reset
+
+        get "/reset/#{reset.secret}"
+
+        assert_response :success
+        assert_includes response.body, @actor.identifier
+        assert_includes response.body, other.identifier
+        assert within(@tenant) { Session.where(actor: other).live.exists? }, "a GET ends no session"
+
+        post "/reset/#{reset.secret}"
+
+        assert_redirected_to login_path
+        assert_not within(@tenant) { Session.where(actor: other).live.exists? }
+      end
+
       test "resetting signs out every existing session and refresh token" do
         session = within(@tenant) { Session.start!(actor: @actor) }
         refresh = within(@tenant) do

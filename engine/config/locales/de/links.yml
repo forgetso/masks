@@ -9,6 +9,15 @@ de:
       lede: "Am Konto hat sich nichts geändert."
       sign_in: "Anmelden"
 
+    switch:
+      state: "Anderes Konto"
+      titles:
+        invitation: "Diese Einladung gilt für ein anderes Konto"
+        reset: "Dieser Link zum Zurücksetzen gilt für ein anderes Konto"
+      lede_html: "Sie sind als %{signed_in} angemeldet. Wenn Sie diesen Link öffnen, werden Sie abgemeldet und machen als %{named} weiter."
+      continue: "Als %{named} weitermachen"
+      stay: "Angemeldet bleiben"
+
     verified:
       page_title: "Adresse bestätigt"
       state: "Bestätigt"

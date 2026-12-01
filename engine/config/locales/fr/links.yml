@@ -9,6 +9,15 @@ fr:
       lede: "Rien n’a changé sur le compte."
       sign_in: "Se connecter"
 
+    switch:
+      state: "Autre compte"
+      titles:
+        invitation: "Cette invitation concerne un autre compte"
+        reset: "Ce lien de réinitialisation concerne un autre compte"
+      lede_html: "Vous êtes connecté en tant que %{signed_in}. Ouvrir ce lien vous déconnecte et continue en tant que %{named}."
+      continue: "Continuer en tant que %{named}"
+      stay: "Rester connecté"
+
     verified:
       page_title: "Adresse confirmée"
       state: "Confirmée"

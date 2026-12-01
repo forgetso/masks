@@ -166,7 +166,7 @@ module Masks
         def attempted_account
           identifier = login_store["identifier"].to_s.strip.downcase
 
-          login_store["actor_id"].presence || Actor.locate(identifier)&.id || identifier
+          (identifier.present? && Actor.locate(identifier)&.id) || login_store["actor_id"].presence || identifier
         end
 
         def navigable(location)

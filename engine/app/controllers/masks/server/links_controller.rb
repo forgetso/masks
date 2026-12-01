@@ -25,9 +25,14 @@ module Masks
       private
 
         def hand_over(token, slot, kind)
-          if token.redeem(params[:token]).nil?
-            @kind = kind
-            return render :expired, status: :gone
+          held = token.redeem(params[:token])
+          @kind = kind
+
+          return render :expired, status: :gone if held.nil?
+
+          if current_actor && request.get?
+            @held = held
+            return render :switch
           end
 
           sign_out if current_actor

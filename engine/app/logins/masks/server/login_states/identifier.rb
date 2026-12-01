@@ -9,7 +9,9 @@ module Masks
         end
 
         handles "identify" do
+          before = login.identifier
           login.identifier = update(:identifier)
+          login.actor = nil if login.identifier != before
 
           warn! "missing-identifier" if login.identifier.blank?
 
