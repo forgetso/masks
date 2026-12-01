@@ -5,7 +5,7 @@ module Masks
 
       CONTENT_TYPE = "image/webp".freeze
       QUALITY = 82
-      PIXELS = 100_000_000
+      PIXELS = 25_000_000
 
       MAGIC = {
         "\x89PNG\r\n\x1a\n".b => "image/png",

@@ -48,7 +48,7 @@ module Masks
         failing(%w[Masks::Server::CleanupJob Masks::Server::RotateSigningKeysJob]) { get "/up/jobs" }
 
         assert_response :service_unavailable
-        assert_equal "failing in the last day: Masks::Server::CleanupJob, Masks::Server::RotateSigningKeysJob (acme, demo)", response.body
+        assert_equal "failing in the last day: Masks::Server::CleanupJob, Masks::Server::RotateSigningKeysJob", response.body
       end
 
       def queue(heartbeat: nil, oldest: nil)
@@ -124,7 +124,7 @@ module Masks
         queue(heartbeat: 10.seconds.ago) { get "/up" }
 
         assert_response :ok
-        assert_equal "up\nfailing checks: mail (demo), worker", response.body
+        assert_equal "up\nfailing checks: mail, worker", response.body
       ensure
         Health.remember_all!({})
       end
@@ -135,7 +135,7 @@ module Masks
         queue { get "/up" }
 
         assert_response :service_unavailable
-        assert_equal "down: no worker has reported in the last 5 minutes\nfailing checks: keys (demo)", response.body
+        assert_equal "down: no worker has reported in the last 5 minutes\nfailing checks: keys", response.body
       ensure
         Health.remember_all!({})
       end

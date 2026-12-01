@@ -84,6 +84,10 @@ module Masks
         ::Rails.cache.write(FAILING_KEY, failing.reject { |_, subdomains| subdomains.empty? }, expires_in: KEEP)
       end
 
+      def failing_names
+        (::Rails.cache.read(FAILING_KEY) || {}).keys.sort
+      end
+
       def failing_named
         (::Rails.cache.read(FAILING_KEY) || {}).sort.map do |name, subdomains|
           SERVER.include?(name) ? name : "#{name} (#{subdomains.sort.join(', ')})"

@@ -26,7 +26,7 @@ class HealthController < ActionController::Base
 
     return render(plain: "up") if failing.empty?
 
-    render plain: "failing in the last day: #{Masks::Server::JobFailures.named(failing).join(', ')}", status: :service_unavailable
+    render plain: "failing in the last day: #{failing.sort.join(', ')}", status: :service_unavailable
   rescue ActiveRecord::ActiveRecordError
     render plain: "down", status: :service_unavailable
   end
@@ -34,7 +34,7 @@ class HealthController < ActionController::Base
   private
 
     def with_checks(line)
-      failing = Masks::Server::Health.failing_named
+      failing = Masks::Server::Health.failing_names
 
       failing.empty? ? line : "#{line}\nfailing checks: #{failing.join(', ')}"
     end
