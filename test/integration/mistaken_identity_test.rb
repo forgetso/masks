@@ -16,6 +16,7 @@ module Masks
         @alice = create_actor(nickname: "alice", email: "alice@probe.example.com")
         @mallory = create_actor(nickname: "mallory", email: "mallory@probe.example.com")
         @registration = register
+        serve!(API, OTHER_API)
       end
 
       def step(event, rid: nil, **updates)

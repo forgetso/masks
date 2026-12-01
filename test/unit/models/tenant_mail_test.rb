@@ -45,7 +45,7 @@ module Masks
           method, settings = within { @tenant.mail_sender.delivery_method }
 
           assert @tenant.mails?
-          assert_equal :smtp, method
+          assert_equal Senders::Smtp::Pinned, method
           assert_equal "masks@example.invalid", @tenant.mail_from
           assert_equal "smtp.example.invalid", settings[:address]
           assert_equal 2525, settings[:port]
@@ -139,7 +139,7 @@ module Masks
           resolving("93.184.216.34") do
             method, = within { Sender.find(sender.id).delivery_method }
 
-            assert_equal :smtp, method
+            assert_equal Senders::Smtp::Pinned, method
           end
         end
       end
