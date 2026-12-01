@@ -49,6 +49,7 @@ module Masks
         Budget.new(name: :export, to: 5, within: 1.hour, variable: "MASKS_EXPORT_LIMIT", about: "Account exports and event exports one account asks for."),
         Budget.new(name: :access_request, to: 1, within: 1.hour, variable: "MASKS_ACCESS_REQUEST_LIMIT", about: "Times one account asks for access to one app."),
         Budget.new(name: :signal, to: 600, within: 1.minute, variable: "MASKS_SIGNAL_LIMIT", about: "Security events received from one IP address."),
+        Budget.new(name: :stream, to: 10, within: 1.minute, variable: "MASKS_STREAM_LIMIT", about: "Event streams registered, changed, or verified from one IP address."),
         Budget.new(name: :scim, to: 600, within: 1.minute, variable: "MASKS_SCIM_LIMIT", about: "SCIM provisioning requests from one IP address.")
       ].freeze
 

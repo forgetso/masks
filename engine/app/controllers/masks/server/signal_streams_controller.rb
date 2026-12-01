@@ -9,6 +9,10 @@ module Masks
 
       skip_forgery_protection
 
+      rate_limit **Throttle.limits(:stream), only: %i[create update verify],
+                 by: -> { [ current_tenant.id, request.remote_ip ].join(":") },
+                 with: Throttle.refused(:stream) { render json: refusal("too many stream requests"), status: :too_many_requests }
+
       rescue_from Invalid, ActiveRecord::RecordInvalid, ActionController::ParameterMissing do |error|
         message = error.respond_to?(:record) ? error.record.errors.full_messages.to_sentence : error.message
 

@@ -24,7 +24,9 @@ module Masks
       rescue SignalStream::Refused => error
         stream&.failed!(error.message)
 
-        raise
+        raise if event_id
+
+        gave_up!(error)
       end
 
       def gave_up!(error)

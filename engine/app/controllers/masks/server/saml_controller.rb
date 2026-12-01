@@ -39,8 +39,14 @@ module Masks
         raise SamlIdentity::Refused, "no application is registered here with that id" if client.nil?
         raise SamlIdentity::Refused, "#{client.name} is only signed into from its own sign-in page" unless client.saml_idp_initiated?
 
+        relay = params[:RelayState].presence
+
+        if relay && client.redirect_uris.none? { |uri| Forwarded.origin(uri) == Forwarded.origin(relay) }
+          raise SamlIdentity::Refused, "RelayState has to be an address at #{client.name}"
+        end
+
         saml = {
-          "relay_state" => params[:RelayState].presence,
+          "relay_state" => relay,
           "name_id_format" => client.saml_name_id_format.presence || SamlIdentity::PERSISTENT,
           "nonce" => SecureRandom.uuid
         }

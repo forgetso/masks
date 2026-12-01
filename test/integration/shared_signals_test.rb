@@ -264,6 +264,17 @@ module Masks
         assert_equal "abc123", claims_in(seen.first.body).dig("events", Signals::VERIFICATION, "state")
       end
 
+      test "verifications from one address are budgeted" do
+        created = open_stream
+        limit = Throttle.limit(:stream)
+        statuses = Array.new(limit + 1) do
+          ssf(:post, "verify", { stream_id: created["stream_id"], state: "abc123" })
+          response.status
+        end
+
+        assert_includes statuses, 429
+      end
+
       test "a receiver cannot reach another receiver's stream" do
         created = open_stream
         other = receiver(name: "Other")

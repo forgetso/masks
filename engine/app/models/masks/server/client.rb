@@ -116,7 +116,7 @@ module Masks
       def sector_identifier
         return SectorIdentifier.host(sector_identifier_uri) if sector_identifier_uri.present?
 
-        redirect_hosts.one? ? redirect_hosts.first : nil
+        approved? && redirect_hosts.one? ? redirect_hosts.first : nil
       end
 
       def document?
@@ -250,7 +250,7 @@ module Masks
 
         def sector_is_derivable
           return unless pairwise?
-          return if sector_identifier.present?
+          return if sector_identifier_uri.present? || redirect_hosts.one?
 
           errors.add(
             :sector_identifier_uri,

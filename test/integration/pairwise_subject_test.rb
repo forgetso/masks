@@ -53,9 +53,10 @@ module Masks
         assert_not_equal first, second
       end
 
-      test "two pairwise clients on one host share the sector, and so the subject" do
+      test "two approved pairwise clients on one host share the sector, and so the subject" do
         here = register(@tenant, subject_type: "pairwise")
         there = register(@tenant, subject_type: "pairwise", client_name: "Second")
+        [ here, there ].each { |held| approve!(held) }
 
         first, second = within do
           [ here, there ].map do |held|
@@ -64,6 +65,20 @@ module Masks
         end
 
         assert_equal first, second
+      end
+
+      test "a client nobody approved gets a sector of its own, whatever host it names" do
+        here = register(@tenant, subject_type: "pairwise")
+        there = register(@tenant, subject_type: "pairwise", client_name: "Second")
+        approve!(here)
+
+        first, second = within do
+          [ here, there ].map do |held|
+            Subjects.for(@actor, Client.find_by(client_id: held["client_id"]))
+          end
+        end
+
+        assert_not_equal first, second
       end
 
       test "a pairwise subject holds steady across sign-ins" do

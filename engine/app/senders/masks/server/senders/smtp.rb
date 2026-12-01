@@ -20,13 +20,21 @@ module Masks
         validate :port_is_a_port
         validate :address_is_public
 
+        class Pinned < ::Mail::SMTP
+          def build_smtp_session
+            super.tap { |smtp| smtp.tls_hostname = settings[:tls_hostname] if settings[:tls_hostname] }
+          end
+        end
+
         def delivery_method
-          raise Failed, UNREACHABLE unless public?
+          pinned = pinned_address
+          raise Failed, UNREACHABLE if pinned.nil?
 
           [
-            :smtp,
+            Pinned,
             {
-              address: self[:address],
+              address: pinned.to_s,
+              tls_hostname: self[:address],
               port: self[:port],
               user_name: self[:username],
               password: self[:password],
@@ -45,6 +53,12 @@ module Masks
 
           def public?
             ::Rails.env.local? || Outbound.public_address(self[:address], self[:port].to_i).present?
+          end
+
+          def pinned_address
+            return Outbound.resolve(self[:address], self[:port].to_i).first || self[:address] if ::Rails.env.local?
+
+            Outbound.public_address(self[:address], self[:port].to_i)
           end
 
           def address_is_public

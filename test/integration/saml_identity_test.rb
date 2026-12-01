@@ -292,6 +292,18 @@ module Masks
         assert_nil saml.in_response_to
       end
 
+      test "a sign-in started from masks carries RelayState only to an address at the application" do
+        sign_in_as(@actor)
+        within { @application.update!(saml_idp_initiated: true) }
+        origin = Forwarded.origin(within { @application.redirect_uris.first })
+
+        get "/saml/initiate/#{@application.client_id}", params: { RelayState: "https://evil.example.com/" }
+        assert_response :bad_request
+
+        get "/saml/initiate/#{@application.client_id}", params: { RelayState: "#{origin}/after" }
+        assert_equal "#{origin}/after", posted["RelayState"]
+      end
+
       test "the metadata names the entity, both bindings and the signing certificate" do
         get "/saml/metadata"
 
