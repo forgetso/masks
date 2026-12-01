@@ -20,6 +20,10 @@ module Masks
           field :expires_at, GraphQL::Types::ISO8601DateTime, null: false
 
           def resolve(from:, to:, **filters)
+            if Masks::Server::Throttle.crowded?(:export, [ Current.tenant.id, viewer.id ].join(":"), named: "events")
+              refuse!("too many exports were asked for this hour, try again later")
+            end
+
             export = Masks::Server::EventExport.new(from: from, to: to, by: viewer.uuid, filters: filters).validate!
             count = export.scope.count
 

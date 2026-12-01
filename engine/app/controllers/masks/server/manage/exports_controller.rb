@@ -2,6 +2,8 @@ module Masks
   module Server
     module Manage
       class ExportsController < ApplicationController
+        include ActionController::Live
+
         def show
           export = EventExport.open(params[:token], tenant: current_tenant)
 
@@ -13,8 +15,9 @@ module Masks
           response.headers["Cache-Control"] = "no-store"
           response.headers["X-Content-Type-Options"] = "nosniff"
 
-          send_data export.lines(current_tenant).join, type: "application/x-ndjson",
-                                                       filename: export.filename(current_tenant), disposition: "attachment"
+          send_stream(filename: export.filename(current_tenant), type: "application/x-ndjson", disposition: "attachment") do |stream|
+            export.each_line(current_tenant) { |line| stream.write(line) }
+          end
         end
       end
     end

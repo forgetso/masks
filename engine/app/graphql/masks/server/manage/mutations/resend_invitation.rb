@@ -15,6 +15,7 @@ module Masks
             actor = actor!(uuid)
 
             refuse!("#{actor.identifier} has already accepted an invitation") if actor.activated?
+            needs!(:security, "handing over a link masks cannot mail") unless ActorMailer.deliverable?
 
             Invitations.open(actor: actor, journey: Masks::Server::Journey.manage(viewer)).merge(actor: actor)
           end

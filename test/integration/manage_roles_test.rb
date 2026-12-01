@@ -91,6 +91,16 @@ module Masks
         body = ask(%(mutation($uuid: ID!) { resetPassword(uuid: $uuid) { url } }), held, uuid: person.uuid)
         assert_match "reset link masks cannot mail needs", refusal(body)
 
+        body = ask(%(mutation($uuid: ID!) { verifyEmail(uuid: $uuid) { url } }), held, uuid: person.uuid)
+        assert_match "link masks cannot mail needs", refusal(body)
+
+        body = ask(%(mutation { createActor(email: "new@example.com", password: "a-long-password") { url } }), held)
+        assert_match "link masks cannot mail needs", refusal(body)
+
+        body = ask(%(mutation { inviteActors(emails: ["invited@example.com"]) { outcomes { url } } }), held)
+        assert_match "link masks cannot mail needs", refusal(body)
+        refute within { Actor.exists?(email: "invited@example.com") }
+
         assert_equal "person@example.com", within { person.reload.email }
       end
 

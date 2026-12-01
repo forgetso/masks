@@ -18,6 +18,7 @@ module Masks
 
             joining = groups.map { |key| group!(key) }
             needs!(:security, "putting people in groups") if joining.any?
+            needs!(:security, "handing over a link masks cannot mail") unless ActorMailer.deliverable?
 
             { outcomes: wanted.map { |email| invite(email, joining) } }
           end

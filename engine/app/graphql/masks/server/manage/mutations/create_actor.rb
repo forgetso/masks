@@ -16,6 +16,7 @@ module Masks
 
           def resolve(nickname: nil, email: nil, password: nil, scopes: nil)
             granting!(scopes)
+            needs!(:security, "handing over a link masks cannot mail") if email.present? && !ActorMailer.deliverable?
 
             actor = Actor.new(
               trusted_rename: true,

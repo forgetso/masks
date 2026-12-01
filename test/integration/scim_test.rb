@@ -409,8 +409,9 @@ module Masks
 
         made = scim(:post, "/Users", secret: secret, body: { "schemas" => [ Scim::USER ], "userName" => "grace", "active" => true })
 
-        assert_response :created
-        assert_nil within { Actor.find_by!(uuid: made["id"]).email }
+        assert_response :bad_request
+        assert_equal "invalidValue", made["scimType"]
+        refute within { Actor.exists?(nickname: "grace") }
       end
 
       test "a foreign address someone holds and one nobody holds are refused alike, before anything is looked up" do
@@ -485,13 +486,26 @@ module Masks
         assert within { Actor.find_by!(uuid: made["id"]).suspended? }
       end
 
-      def directed(secret, user_name, external_id)
-        provision(secret: secret, userName: user_name, externalId: external_id, emails: nil)
+      def directed(secret, user_name, external_id, domain: "acme.example")
+        provision(secret: secret, userName: user_name, externalId: external_id,
+                  emails: [ { "value" => "#{user_name}@#{domain}", "primary" => true } ])
+      end
+
+      def proven!(organization, domain)
+        within do
+          provider = Provider.create!(key: "#{organization.key}-idp", name: "#{organization.name} IdP", organization: organization,
+                                      issuer: "https://idp.#{domain}", authorization_url: "https://idp.#{domain}/authorize",
+                                      token_url: "https://idp.#{domain}/token", jwks_uri: "https://idp.#{domain}/jwks",
+                                      client_id: "c", client_secret: "s")
+          DomainClaim.create!(domain: domain, provider: provider).update_columns(verified_at: Time.current)
+        end
       end
 
       test "two organizations' directories use the same externalId without meeting" do
         acme = within { Organization.create!(key: "acme", name: "Acme") }
         globex = within { Organization.create!(key: "globex", name: "Globex") }
+        proven!(acme, "acme.example")
+        proven!(globex, "globex.example")
         acme_secret = org_token(acme)
         globex_secret = org_token(globex)
 
@@ -500,7 +514,7 @@ module Masks
         assert_response :created
         assert_equal "okta-1", ada["externalId"]
 
-        grace = directed(globex_secret, "grace", "okta-1")
+        grace = directed(globex_secret, "grace", "okta-1", domain: "globex.example")
 
         assert_response :created
         assert_equal "okta-1", grace["externalId"]
@@ -514,6 +528,7 @@ module Masks
 
       test "one directory's externalId stays unique within its organization, and the conflict says no more than any other" do
         acme = within { Organization.create!(key: "acme", name: "Acme") }
+        proven!(acme, "acme.example")
         secret = org_token(acme)
 
         directed(secret, "ada", "okta-1")
@@ -533,6 +548,7 @@ module Masks
 
       test "a directory's externalId is replaced and cleared with the rest of the user" do
         acme = within { Organization.create!(key: "acme", name: "Acme") }
+        proven!(acme, "acme.example")
         secret = org_token(acme)
         made = directed(secret, "ada", "okta-1")
 
@@ -540,7 +556,8 @@ module Masks
 
         assert_equal "okta-9", amended["externalId"]
 
-        replaced = scim(:put, "/Users/#{made["id"]}", secret: secret, body: { "schemas" => [ Scim::USER ], "userName" => "ada" })
+        replaced = scim(:put, "/Users/#{made["id"]}", secret: secret,
+                        body: { "schemas" => [ Scim::USER ], "userName" => "ada", "emails" => [ { "value" => "ada@acme.example" } ] })
 
         assert_nil replaced["externalId"]
         assert_nil within { acme.memberships.sole.external_id }

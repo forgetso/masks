@@ -55,14 +55,19 @@ module Masks
       def scope
         held = Event.where(created_at: from...to)
         held = held.where(action: filters["action"]) if filters["action"]
-        held = held.where(organization: Organization.find_by(key: filters["organization"])) if filters["organization"]
-        held = held.where(actor: Actor.find_by(uuid: filters["actor"])) if filters["actor"]
+        held = narrowed(held, :organization, Organization.find_by(key: filters["organization"])) if filters["organization"]
+        held = narrowed(held, :actor, Actor.find_by(uuid: filters["actor"])) if filters["actor"]
         held
       end
 
-      def lines(tenant)
-        scope.includes(:actor, :by, :client, :organization).order(:created_at, :id).find_each(batch_size: 1_000)
-             .map { |event| "#{event.exported(tenant).to_json}\n" }
+      def narrowed(held, name, record)
+        record.nil? ? Event.none : held.where(name => record)
+      end
+
+      def each_line(tenant)
+        scope.includes(:actor, :by, :client, :organization).order(:created_at, :id).find_each(batch_size: 1_000) do |event|
+          yield "#{event.exported(tenant).to_json}\n"
+        end
       end
 
       def filename(tenant)

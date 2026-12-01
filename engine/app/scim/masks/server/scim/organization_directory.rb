@@ -43,6 +43,13 @@ module Masks
                                       "elsewhere too, so it can remove them but not change them", scim_type: "mutability")
         end
 
+        def creatable!(actor)
+          return if actor.email.present?
+
+          raise Error.new(:bad_request, "#{organization.name}'s directory creates a person with an email address at a domain " \
+                                        "proven for #{organization.name}", scim_type: "invalidValue")
+        end
+
         def proven!(actor)
           return if actor.email.blank? || proven_domains.include?(actor.email.split("@", 2).last)
 

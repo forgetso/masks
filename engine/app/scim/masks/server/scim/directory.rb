@@ -37,6 +37,8 @@ module Masks
 
         def proven!(actor); end
 
+        def creatable!(actor); end
+
         def remove!(actor)
           keep_a_manager!(actor)
 

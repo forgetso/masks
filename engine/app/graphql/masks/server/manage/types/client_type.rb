@@ -108,7 +108,7 @@ module Masks
                    .live
                    .includes(:actor, :device)
                    .order(created_at: :desc)
-                   .limit(limit || QueryType::LIMIT)
+                   .limit([ limit || QueryType::LIMIT, QueryType::CEILING ].min)
           end
 
           def delegations
@@ -120,7 +120,7 @@ module Masks
                      .where(client_id: object.id)
                      .includes(:actor)
                      .order(updated_at: :desc)
-                     .limit(limit || QueryType::LIMIT)
+                     .limit([ limit || QueryType::LIMIT, QueryType::CEILING ].min)
           end
 
           def events(limit: nil)

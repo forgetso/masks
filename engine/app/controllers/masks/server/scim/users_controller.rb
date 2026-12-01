@@ -76,6 +76,7 @@ module Masks
           def settle!(user, action)
             actor = user.actor
 
+            directory.creatable!(actor) if actor.new_record?
             directory.proven!(actor) if actor.email_changed?
             guarded!(actor)
             directory.keep_a_manager!(actor) if user.suspending && !actor.suspended?
