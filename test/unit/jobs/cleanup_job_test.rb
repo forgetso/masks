@@ -24,6 +24,17 @@ module Masks
         end
       end
 
+      test "a tenant claimed by its first visitor and never set up is dropped after the grace period" do
+        squatted = Tenant.create!(subdomain: "squat-#{SecureRandom.hex(3)}", name: "squat", created_at: 8.days.ago)
+        fresh = Tenant.create!(subdomain: "fresh-#{SecureRandom.hex(3)}", name: "fresh")
+
+        CleanupJob.perform_now
+
+        assert_not Tenant.exists?(squatted.id)
+        assert Tenant.exists?(fresh.id)
+        assert Tenant.exists?(@tenant.id), "a tenant with an account is set up"
+      end
+
       test "a code whose refresh token is still live is kept, and the job finishes" do
         code, live = chain(refreshes: 2)
 

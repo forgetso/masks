@@ -18,6 +18,8 @@ module Masks
           tenant.subdomain
         end
 
+        Tenant.drop_unclaimed!(GRACE.ago)
+
         raise Incomplete, "cleanup failed for #{failed.join(', ')}" if failed.any?
       end
 

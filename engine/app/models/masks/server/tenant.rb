@@ -307,6 +307,15 @@ module Masks
           declared.none? && (wildcard? || !exists?)
         end
 
+        def drop_unclaimed!(cutoff)
+          return [] if declared.any?
+
+          active.where(created_at: ...cutoff).reject(&:set_up?).each do |tenant|
+            Tenancy.switch(tenant) { tenant.destroy! }
+            ::Rails.logger.warn("masks: dropped #{tenant.subdomain}, claimed on #{tenant.created_at.to_date} and never set up")
+          end
+        end
+
         def claim(host)
           return nil unless claiming?
 

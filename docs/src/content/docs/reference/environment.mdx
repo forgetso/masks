@@ -72,7 +72,9 @@ A tenant is one separate set of actors, clients, and settings. Each tenant has i
 
 When both `MASKS_TENANTS` and `MASKS_TENANT` are unset, masks declares tenants dynamically. See
 [declaring tenants](/build/core-concepts/#declaring-tenants) for how Single, Multi, and Dynamic
-differ.
+differ. Set one of them in production. A dynamic tenant is claimed by the first visitor to its
+hostname, so a scanner that arrives before you do takes the name. A claimed tenant that nobody sets
+up within 7 days is dropped by the nightly cleanup, which frees the name again.
 
 ### Sign-in policy
 
