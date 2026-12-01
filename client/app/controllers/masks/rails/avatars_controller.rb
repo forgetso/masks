@@ -37,11 +37,21 @@ module Masks
         def deliver(answer)
           case answer
           when Net::HTTPRedirection
-            redirect_to answer["Location"], allow_other_host: true
-          when Net::HTTPSuccess
-            expires_in 5.minutes, public: false
+            target = answer["Location"].to_s
 
-            send_data answer.body, type: answer["Content-Type"], disposition: "inline"
+            return head(:not_found) unless target.start_with?("#{masks_config.issuer_for(request)}/")
+
+            redirect_to target, allow_other_host: true
+          when Net::HTTPSuccess
+            type = answer["Content-Type"].to_s
+
+            return head(:not_found) unless type.start_with?("image/")
+
+            expires_in 5.minutes, public: false
+            response.headers["X-Content-Type-Options"] = "nosniff"
+            response.headers["Content-Security-Policy"] = "default-src 'none'; sandbox"
+
+            send_data answer.body, type: type, disposition: "inline"
           else
             head :not_found
           end

@@ -9,6 +9,7 @@ module Masks
       LIFETIME = 3600
       FIRST_BACKOFF = 5
       LONGEST_BACKOFF = 60
+      KEYS_PATIENCE = 30
       TTL = LIFETIME
 
       def self.normalize(url)
@@ -49,6 +50,16 @@ module Masks
       end
 
       def keys!
+        clock = Time.now.to_i
+        patient = @lock.synchronize do
+          held = @cache[:jwks] ||= { backoff: FIRST_BACKOFF, retry_at: 0 }
+          waiting = held[:forced_at] && clock < held[:forced_at] + KEYS_PATIENCE
+          held[:forced_at] = clock unless waiting
+          waiting
+        end
+
+        return jwks if patient
+
         fetch(:jwks, now: true) { HTTP.get(endpoint("jwks_uri")) }
       end
 

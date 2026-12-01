@@ -44,6 +44,23 @@ class IssuerTest < ClientTest
     assert_operator issuer.count(JWKS), :>, 1
   end
 
+  def test_unknown_kids_refetch_the_keys_at_most_once_in_thirty_seconds
+    subject = Masks::Client.issuer(issuer.url)
+    subject.jwks
+    stranger = OpenSSL::PKey::RSA.generate(2048)
+
+    3.times do |n|
+      token = issuer.sign(
+        { "iss" => issuer.url, "sub" => "a", "aud" => "https://app.test/mcp", "exp" => Time.now.to_i + 60 },
+        kid: "unknown-#{n}", key: stranger, typ: "at+jwt"
+      )
+
+      assert_raises(Masks::Client::InvalidToken) { resource.authenticate("Bearer #{token}") }
+    end
+
+    assert_equal 2, issuer.count(JWKS)
+  end
+
   def test_a_discovery_document_naming_another_issuer_is_refused
     subject = Masks::Client.issuer(issuer.url)
     issuer.override(DISCOVERY, issuer.discovery.merge("issuer" => "https://elsewhere.test"))
