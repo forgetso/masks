@@ -893,6 +893,32 @@
     --accent: var(--glass-gold);
   }
 
+  .place-rail,
+  .place-body {
+    display: flex;
+    flex-direction: column;
+    gap: 1.75rem;
+  }
+
+  @media (min-width: 56rem) {
+    .surface-place {
+      max-width: 66rem;
+      padding: 2.5rem 3rem 3.5rem;
+    }
+
+    .place {
+      display: grid;
+      grid-template-columns: 16rem minmax(0, 1fr);
+      column-gap: 3.5rem;
+      align-items: start;
+    }
+
+    .place-rail {
+      position: sticky;
+      top: 2.5rem;
+    }
+  }
+
   .plaque {
     position: relative;
     isolation: isolate;
