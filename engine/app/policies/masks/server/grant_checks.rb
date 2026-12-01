@@ -27,6 +27,16 @@ module Masks
           deny!("invalid_authorization_details", e.message, redirectable: true)
         end
 
+        def resources_are_known
+          strangers = audience.reject { |value| client.may_target?(value) }
+
+          if strangers.any?
+            deny!("invalid_target",
+                  "no app on this server is registered for #{strangers.join(', ')}",
+                  redirectable: true)
+          end
+        end
+
         def resources_are_absolute
           audience.each do |value|
             uri = URI.parse(value)

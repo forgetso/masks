@@ -33,6 +33,13 @@ module Masks
         )
       end
 
+      def redirect_uri_parses?
+        URI.parse(redirect_uri.to_s)
+        true
+      rescue URI::InvalidURIError
+        false
+      end
+
       def initialize(client_id:, redirect_uri:, response_type:, scope: nil, state: nil,
                      nonce: nil, code_challenge: nil, code_challenge_method: nil,
                      prompt: nil, max_age: nil, acr_values: nil, organization: nil, resource: nil, request: nil,

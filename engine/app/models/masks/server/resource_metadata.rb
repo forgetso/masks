@@ -43,8 +43,10 @@ module Masks
         end
 
         def candidates
+          return [] if Outbound.problem_with(@resource)
+
           uri = URI.parse(@resource)
-          return [] if uri.host.blank?
+          return [] if uri.host.blank? || uri.path.to_s.split("/").intersect?(%w[. ..])
 
           port = ":#{uri.port}" unless uri.port == uri.default_port
           origin = "#{uri.scheme}://#{uri.host}#{port}"

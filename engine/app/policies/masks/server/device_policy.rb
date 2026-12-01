@@ -6,7 +6,8 @@ module Masks
       checks :client_is_known,
              :client_may_use_the_device_grant,
              :scopes_are_permitted,
-             :resources_are_absolute
+             :resources_are_absolute,
+             :resources_are_known
 
       delegate :client, :requested_scopes, :granted_scopes, :audience, to: :subject
 

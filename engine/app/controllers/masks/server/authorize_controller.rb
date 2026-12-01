@@ -39,6 +39,8 @@ module Masks
           return refuse(signing_required) if client&.require_signed_request_object? && !authorization.signed? && !admitted
         end
 
+        return refuse(bad_request(:invalid_request, "redirect_uri is not a URI")) unless authorization.redirect_uri_parses?
+
         attempt = validate(authorization)
 
         return refuse(attempt.error) if attempt.refused?

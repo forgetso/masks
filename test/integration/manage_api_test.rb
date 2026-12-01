@@ -94,6 +94,7 @@ module Masks
       end
 
       test "a token issued for another resource is refused" do
+        serve!("https://xixo.example.com/api")
         held = bearer(for_resource: "https://xixo.example.com/api")
 
         ask("{ viewer { nickname } }", held)

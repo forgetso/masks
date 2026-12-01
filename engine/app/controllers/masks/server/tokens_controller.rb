@@ -130,7 +130,8 @@ module Masks
           Current.organization = token.organization
 
           held = token.bound? ? token.jkt : jkt
-          scopes = still_held(token, client, req.scope.present? ? Scopes.granted(req.scope, token.scopes) : token.scope_list)
+          kept = still_held(token, client, token.scope_list)
+          scopes = narrowed_scopes(req, kept)
           audience = narrow(req, token.audience, client)
 
           access = AccessToken.issue!(
@@ -141,7 +142,7 @@ module Masks
 
           rotated = RefreshToken.mint!(
             actor: token.actor, client: client, parent: token,
-            scopes: Scopes.join(scopes), audience: audience, jkt: held,
+            scopes: Scopes.join(kept), audience: token.audience, jkt: held,
             authorization_details: token.authorization_details,
             expires_at: client.refresh_lifetime.from_now
           )
@@ -341,6 +342,16 @@ module Masks
           AuthorizationDetails.narrow!(params[:authorization_details], granted)&.as_json || granted
         rescue AuthorizationDetails::Invalid => e
           req.bad_request!(:invalid_authorization_details, e.message)
+        end
+
+        def narrowed_scopes(req, kept)
+          requested = Scopes.list(req.scope)
+          return kept if requested.empty?
+
+          refused = Scopes.refused(kept, requested)
+          req.invalid_scope!("that refresh token does not carry #{refused.join(', ')}") if refused.any?
+
+          requested
         end
 
         def narrow(req, granted, client)

@@ -8,6 +8,7 @@ module Masks
       private
 
         def with_access_token(scope: nil, &block)
+          return misplaced_token if request.GET.key?("access_token")
           return with_bound_token(scope: scope, &block) if dpop_presented?
 
           token = nil
@@ -125,6 +126,14 @@ module Masks
           response.headers["WWW-Authenticate"] = %(Bearer realm="#{issuer.url}")
 
           head :unauthorized
+        end
+
+        def misplaced_token
+          render_rack(
+            Rack::OAuth2::Server::Resource::Bearer::BadRequest.new(
+              :invalid_request, "send the token in the Authorization header, not in the address", realm: issuer.url
+            ).finish
+          )
         end
 
         def refuse_token(description)

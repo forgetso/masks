@@ -149,6 +149,13 @@ module Masks
         assert_match "S256", redirected["error_description"]
       end
 
+      test "a redirect_uri that is not a URI is refused on masks, not with an error" do
+        get "/authorize", params: { client_id: @registration["client_id"], response_type: "code",
+                                    redirect_uri: "https://exa mple.com/cb", scope: "openid" }
+
+        assert_response :bad_request
+      end
+
       test "an unregistered redirect_uri is refused without redirecting to it" do
         sign_in_as(@actor)
         authorize(client_id: @registration["client_id"], redirect_uri: "https://attacker.example.com/cb")
@@ -307,6 +314,7 @@ module Masks
       end
 
       test "a repeated resource survives a POST body" do
+        serve!("https://one.example", "https://two.example")
         sign_in_as(@actor)
 
         post "/authorize", params: URI.encode_www_form([

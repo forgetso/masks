@@ -47,6 +47,16 @@ module Masks
         actor
       end
 
+      def serve!(*resources, tenant: @tenant)
+        within(tenant) do
+          Client.create!(
+            name: "Resource server #{SecureRandom.hex(2)}", client_id: SecureRandom.uuid,
+            redirect_uris: [ OidcFlow::REDIRECT_URI ], resources: resources.flatten,
+            approved_at: Time.current
+          )
+        end
+      end
+
       def create_client(tenant = @tenant, **attributes)
         within(tenant) do
           Client.create!(

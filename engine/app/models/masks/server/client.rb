@@ -104,6 +104,15 @@ module Masks
         subject_type == Subjects::PAIRWISE
       end
 
+      def may_target?(resource)
+        value = resource.to_s
+        origin = Current.origin.to_s
+
+        value == client_id || resources.include?(value) ||
+          (origin.present? && (value == origin || value.start_with?("#{origin}/"))) ||
+          Client.approved_for(value).present? || Namespace.exists?(resource: value)
+      end
+
       def sector_identifier
         return SectorIdentifier.host(sector_identifier_uri) if sector_identifier_uri.present?
 

@@ -9,6 +9,7 @@ module Masks
       setup do
         @actor = create_actor(email: "owner@probe.example.com", name: "Owner")
         @registration = register
+        serve!(MCP, FILES)
         host! host_for(@tenant)
       end
 
@@ -75,6 +76,35 @@ module Masks
         authorize(client_id: @registration["client_id"], resource: "not-a-uri")
 
         assert_equal "invalid_target", redirected["error"]
+      end
+
+      test "a resource no app on this server is registered for is refused at authorize" do
+        sign_in_as(@actor)
+
+        authorize(client_id: @registration["client_id"], resource: "https://elsewhere.example.com/api")
+
+        assert_response :bad_request
+        assert_includes response.body, "invalid_target"
+      end
+
+      def refute_refused
+        if response.redirect?
+          assert_nil Rack::Utils.parse_query(URI.parse(response.location).query)["error"]
+        else
+          assert_response :success
+        end
+      end
+
+      test "a client may always name the server and the resources it was given" do
+        sign_in_as(@actor)
+        own = within { Client.find_by(client_id: @registration["client_id"]) }
+
+        authorize(client_id: @registration["client_id"], resource: "#{origin_for(@tenant)}/manage")
+        refute_refused
+
+        within { own.update_column(:resources, [ "https://own.example.com/api" ]) }
+        authorize(client_id: @registration["client_id"], resource: "https://own.example.com/api")
+        refute_refused
       end
 
       test "a resource carrying a fragment is refused at authorize" do

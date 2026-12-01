@@ -10,6 +10,7 @@ module Masks
              :challenge_method_is_supported,
              :scopes_are_permitted,
              :resources_are_absolute,
+             :resources_are_known,
              :authorization_details_are_permitted
 
       delegate :client, :response_type, :requested_scopes, :granted_scopes,

@@ -12,6 +12,7 @@ module Masks
       setup do
         @actor = create_actor(email: "owner@probe.example.com", name: "Owner")
         @registration = register(grant_types: [ "authorization_code", "refresh_token", EXCHANGE ])
+        serve!(RESOURCES)
         host! host_for(@tenant)
 
         @granted = access_token_for(actor: @actor, registration: @registration, resource: RESOURCES)

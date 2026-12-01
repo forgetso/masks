@@ -117,14 +117,26 @@ module Masks
         assert replay.details["revoked"].to_i.positive?
       end
 
-      test "a refresh may narrow scope but not widen it" do
+      test "a refresh may narrow the access token, and the grant itself stays whole" do
         issued = access_token_for(actor: @actor, registration: @registration)
 
         narrowed = refresh(issued["refresh_token"], scope: "openid")
         assert_equal "openid", narrowed["scope"]
 
-        widened = refresh(narrowed["refresh_token"], scope: "openid profile email")
-        assert_equal "openid", widened["scope"]
+        whole = refresh(narrowed["refresh_token"], scope: "openid profile email")
+        assert_equal %w[email openid profile], whole["scope"].split.sort
+
+        widened = refresh(whole["refresh_token"], scope: "openid profile email address")
+        assert_equal "invalid_scope", widened["error"]
+      end
+
+      test "a token in the address is refused, whatever it would have opened" do
+        issued = access_token_for(actor: @actor, registration: @registration)
+
+        get "/userinfo", params: { access_token: issued["access_token"] }
+
+        assert_response :bad_request
+        assert_equal "invalid_request", JSON.parse(response.body)["error"]
       end
 
       test "a refresh token belongs to the client it was issued to" do

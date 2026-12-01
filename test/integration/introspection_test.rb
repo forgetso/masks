@@ -8,6 +8,7 @@ module Masks
       setup do
         host! host_for(@tenant)
         @actor = create_actor(@tenant, scopes: "openid profile email offline_access xixo:catalog:read")
+        serve!(RESOURCE)
       end
 
       def introspect(token, client_id:, client_secret:, **params)
