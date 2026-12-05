@@ -80,6 +80,29 @@ module Masks
         assert within(@tenant) { Event.where(action: Event::LOGIN_REFUSED, actor: @actor).count } >= limit
       end
 
+      test "authorization requests from one address are budgeted" do
+        limit = Throttle.limit(:authorize)
+
+        statuses = Array.new(limit + 1) do
+          get "/authorize", params: { client_id: "nobody", response_type: "code" }
+          response.status
+        end
+
+        assert_equal 429, statuses.last
+      end
+
+      test "app connections started from one address are budgeted" do
+        limit = Throttle.limit(:handshake)
+
+        statuses = Array.new(limit + 1) do
+          get "/handshake", params: { resource: "https://app.example.com/mcp", redirect_uris: "https://app.example.com/cb",
+                                      return_to: "https://app.example.com/", client_name: "App" }
+          response.status
+        end
+
+        assert_equal 429, statuses.last
+      end
+
       test "rewording the identifier does not open a fresh budget for the same account" do
         limit = Throttle.limit(:account_attempt)
         nickname = @actor.nickname

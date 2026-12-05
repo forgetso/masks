@@ -149,6 +149,8 @@ es:
     already_connected: "%{resource} ya está conectado; un gestor tiene que volver a conectarlo"
     beyond_account: "%{scopes} es más de lo que tiene esta cuenta"
     too_soon: "No se registró nada. Lee lo que pide y aprueba cuando termine la cuenta atrás."
+    replace_unacknowledged: "No se registró nada. Confirma las direcciones que cambian y luego aprueba."
+    slow_down: "Son muchas conexiones a la vez. Espera un minuto y vuelve a intentarlo."
 
   account_export:
     again: "Vuelve a iniciar sesión para descargar tu cuenta. Hace tiempo que no lo haces."

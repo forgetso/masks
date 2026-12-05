@@ -149,6 +149,8 @@ de:
     already_connected: "%{resource} ist bereits verbunden; ein Verwalter muss es neu verbinden"
     beyond_account: "%{scopes} ist mehr, als dieses Konto hat"
     too_soon: "Es wurde nichts registriert. Lesen Sie, was angefordert wird, und stimmen Sie zu, sobald der Countdown abgelaufen ist."
+    replace_unacknowledged: "Es wurde nichts registriert. Bestätigen Sie die Adressen, die sich ändern, und genehmigen Sie dann."
+    slow_down: "Das sind viele Verbindungen auf einmal. Warten Sie eine Minute und versuchen Sie es erneut."
 
   account_export:
     again: "Melden Sie sich erneut an, um Ihr Konto herunterzuladen. Ihre letzte Anmeldung ist eine Weile her."

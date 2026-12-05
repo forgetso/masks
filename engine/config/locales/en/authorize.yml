@@ -1,5 +1,6 @@
 en:
   authorize:
+    slow_down: "Too many sign-ins were started from this address. Wait a minute and try again."
     error:
       page_title: "This request cannot be completed"
       stopped: "Stopped"

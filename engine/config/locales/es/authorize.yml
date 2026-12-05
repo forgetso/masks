@@ -1,5 +1,6 @@
 es:
   authorize:
+    slow_down: "Se iniciaron demasiados inicios de sesión desde esta dirección. Espera un minuto y vuelve a intentarlo."
     error:
       page_title: "Esta solicitud no se puede completar"
       stopped: "Detenida"

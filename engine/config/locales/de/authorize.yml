@@ -1,5 +1,6 @@
 de:
   authorize:
+    slow_down: "Von dieser Adresse wurden zu viele Anmeldungen gestartet. Warten Sie eine Minute und versuchen Sie es erneut."
     error:
       page_title: "Diese Anfrage kann nicht abgeschlossen werden"
       stopped: "Angehalten"

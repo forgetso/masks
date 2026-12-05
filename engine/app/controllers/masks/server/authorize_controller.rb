@@ -9,6 +9,10 @@ module Masks
         refuse(bad_request(:invalid_request_object, refusal.message))
       end
 
+      rate_limit **Throttle.limits(:authorize), only: :show,
+                 by: -> { [ current_tenant.id, request.remote_ip ].join(":") },
+                 with: Throttle.refused(:authorize) { show_error("slow_down", t("authorize.slow_down"), :too_many_requests) }
+
       rate_limit **Throttle.limits(:access_request), only: :ask,
                  by: -> { [ current_tenant.id, current_actor&.id, refused_request(params[:rid])&.client_id ].join(":") },
                  with: Throttle.refused(:access_request) { redirect_to authorize_refused_path(rid: params[:rid]), alert: t("authorize.error.slow_down") }

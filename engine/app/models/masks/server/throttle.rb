@@ -50,7 +50,9 @@ module Masks
         Budget.new(name: :access_request, to: 1, within: 1.hour, variable: "MASKS_ACCESS_REQUEST_LIMIT", about: "Times one account asks for access to one app."),
         Budget.new(name: :signal, to: 600, within: 1.minute, variable: "MASKS_SIGNAL_LIMIT", about: "Security events received from one IP address."),
         Budget.new(name: :stream, to: 10, within: 1.minute, variable: "MASKS_STREAM_LIMIT", about: "Event streams registered, changed, or verified from one IP address."),
-        Budget.new(name: :scim, to: 600, within: 1.minute, variable: "MASKS_SCIM_LIMIT", about: "SCIM provisioning requests from one IP address.")
+        Budget.new(name: :scim, to: 600, within: 1.minute, variable: "MASKS_SCIM_LIMIT", about: "SCIM provisioning requests from one IP address."),
+        Budget.new(name: :authorize, to: 300, within: 1.minute, variable: "MASKS_AUTHORIZE_LIMIT", about: "Authorization requests from one IP address."),
+        Budget.new(name: :handshake, to: 30, within: 1.minute, variable: "MASKS_HANDSHAKE_LIMIT", about: "App connections started from one IP address.")
       ].freeze
 
       NAMES = DEFAULTS.map(&:key).freeze

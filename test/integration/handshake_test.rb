@@ -493,6 +493,32 @@ module Masks
         assert_not_equal first["client_secret"], second["client_secret"]
       end
 
+      test "reconnecting with other addresses is approved only once the change is confirmed" do
+        sign_in_as(@owner)
+        connect
+        first = redeem(approve!)
+
+        connect(redirect_uris: [ "#{APP}/other/callback" ])
+        assert_match "/other/callback", response.body
+        assert_match "Replace", response.body
+
+        travel(HandshakesController::WAIT + 1.second) do
+          post "/handshake", params: { approve: "yes", hid: current_hid, shown: current_shown }
+        end
+
+        assert_match %r{/handshake\?hid=}, response.location
+        assert_equal [ REDIRECT_URI ], within(@tenant) { Client.find_by!(client_id: first["client_id"]).redirect_uris }
+
+        follow_redirect!
+
+        travel(HandshakesController::WAIT + 1.second) do
+          post "/handshake", params: { approve: "yes", replace: "yes", hid: current_hid, shown: current_shown }
+        end
+
+        assert_response :redirect
+        assert_equal [ "#{APP}/other/callback" ], within(@tenant) { Client.find_by!(client_id: first["client_id"]).redirect_uris }
+      end
+
       test "approving before the countdown ends registers nothing and goes back to the request" do
         sign_in_as(@owner)
         connect

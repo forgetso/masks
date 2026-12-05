@@ -43,6 +43,21 @@ module Masks
             client
           end
 
+          REPLACEABLE = %w[redirect_uris post_logout_redirect_uris backchannel_logout_uri token_endpoint_auth_method].freeze
+
+          def replacing(existing, handshake)
+            return [] if existing.nil?
+
+            described = described_by(handshake)
+
+            REPLACEABLE.filter_map do |name|
+              before = Array(existing.public_send(name)).compact
+              after = Array(described[name.to_sym]).compact
+
+              [ name, before, after ] if before != after
+            end
+          end
+
           def described_by(handshake)
             {
               name: handshake.name,

@@ -32,6 +32,18 @@
   <div class="note note-warn handshake-replacing">
     <strong><%= t(".stops_working", name: @existing.name) %></strong>
     <span><%= by_you ? t(".connected_by_you", name: @existing.name, date: date) : t(".connected_by", name: @existing.name, who: who, date: date) %></span>
+    <% if @changes.any? %>
+      <ul class="handshake-changes">
+        <% @changes.each do |name, before, after| %>
+          <li>
+            <span class="handshake-change-what"><%= t(".changes.#{name}") %></span>
+            <span class="ledger-value aside-mono"><%= before.presence&.join(", ") || t(".changes.nothing") %></span>
+            <span class="handshake-change-to"><%= t(".changes.becomes") %></span>
+            <span class="ledger-value aside-mono"><%= after.presence&.join(", ") || t(".changes.nothing") %></span>
+          </li>
+        <% end %>
+      </ul>
+    <% end %>
   </div>
 <% end %>
 
@@ -196,6 +208,12 @@
   <%= hidden_field_tag :hid, @hid %>
   <%= hidden_field_tag :shown, @shown %>
   <% approve = @existing ? "reconnect" : "connect" %>
+  <% if @changes.any? %>
+    <label class="handshake-replace">
+      <%= check_box_tag :replace, "yes", false, required: true %>
+      <span><%= t(".replace_label", name: @existing.name) %></span>
+    </label>
+  <% end %>
   <div class="action-row">
     <button type="submit" name="approve" value="yes" class="action action-grow action-countdown"
             data-countdown="<%= Masks::Server::HandshakesController::WAIT.to_i %>"

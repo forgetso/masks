@@ -149,6 +149,8 @@ fr:
     already_connected: "%{resource} est déjà associé ; un gestionnaire doit l’associer à nouveau"
     beyond_account: "%{scopes} dépasse ce que détient ce compte"
     too_soon: "Rien n’a été enregistré. Lisez ce qui est demandé, puis approuvez une fois le compte à rebours terminé."
+    replace_unacknowledged: "Rien n’a été enregistré. Confirmez les adresses qui changent, puis approuvez."
+    slow_down: "Cela fait beaucoup de connexions à la fois. Attendez une minute et réessayez."
 
   account_export:
     again: "Reconnectez-vous pour télécharger votre compte. Votre dernière connexion remonte à un moment."

@@ -1,5 +1,6 @@
 fr:
   authorize:
+    slow_down: "Trop de connexions ont été lancées depuis cette adresse. Attendez une minute et réessayez."
     error:
       page_title: "Cette demande ne peut pas aboutir"
       stopped: "Interrompu"

@@ -3,15 +3,21 @@ module Masks
     class HandshakesController < ApplicationController
       WAIT = 5.seconds
 
+      rate_limit **Throttle.limits(:handshake), only: :show,
+                 by: -> { [ current_tenant.id, request.remote_ip ].join(":") },
+                 with: Throttle.refused(:handshake) { render plain: t("handshakes.slow_down"), status: :too_many_requests }
+
       before_action :require_handshake
       before_action :require_actor
       before_action :require_pairing
       before_action :require_unclaimed_namespaces
       before_action :require_wait, only: :create
+      before_action :require_replace_acknowledged, only: :create
 
       def show
         return repair if repeat?
 
+        @changes = Client.replacing(@existing, @handshake)
         @scopes = ResourceMetadata.describe(@handshake.resource, @handshake.scopes)
         @granting = Namespace.prefixes(@handshake.scopes) - current_actor.scope_list
         @beneath = published_beneath(Namespace.prefixes(@handshake.scopes))
@@ -109,6 +115,14 @@ module Masks
           return refuse(handshake.refusal) unless handshake.usable?
 
           track_handshake!(handshake)
+        end
+
+        def require_replace_acknowledged
+          return if params[:approve].blank? || params[:replace].present?
+          return if Client.replacing(@existing, @handshake).empty?
+
+          flash[:alert] = t("handshakes.replace_unacknowledged")
+          redirect_to handshake_path(hid: params[:hid])
         end
 
         def require_wait
