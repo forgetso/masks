@@ -334,7 +334,9 @@ https://demo.masks.example/scim/v2
    token is a secret that grants access to whoever sends it.
 
 Issuing a token needs `masks:manage:security` or `masks:manage`. Only `masks:manage` can issue one
-for every actor, because that token reaches managers too. See
+for every actor, because that token reaches managers too: it can suspend, rename, or delete every
+manager but the last, so whoever holds it holds the tenant. Treat the directory that holds it as
+you treat an owner's account. See
 [limits on the narrower roles](/build/security/#limits-on-the-narrower-roles).
 
 Each token shows who issued it, when it was last used, and when it expires. **Revoke** refuses it

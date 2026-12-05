@@ -62,7 +62,9 @@ then **General**, then **Dynamic registration**.
   the browser back on the page it started from, and returns the signed-in person's claims. It
   returns `null` when nobody is signed in.
 - The tokens are kept in `sessionStorage`, so a reload keeps the person signed in. A new tab signs in
-  again, which is quick while the person is still signed in to masks.
+  again, which is quick while the person is still signed in to masks. Any script that runs on the
+  page can read them, so a cross-site scripting hole in the site hands out its tokens. Keep the
+  site's content security policy tight, and pass `storage` to keep them somewhere else.
 - `auth.fetch(url)` calls an API with the access token, and refreshes it first when it is about to
   expire.
 - `auth.logout()` signs the person out of the site. `auth.logout({ everywhere: true })` also signs
