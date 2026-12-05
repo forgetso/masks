@@ -29,6 +29,8 @@ module Masks
           bits.each_char.with_index do |bit, depth|
             side = bit.to_i
 
+            raise ArgumentError, "#{cidr} overlaps another network" if nodes[node][side].is_a?(Array)
+
             if depth == bits.length - 1
               nodes[node][side] = [ :record, records.length ]
               records << record
@@ -112,7 +114,11 @@ module Masks
       NETWORKS = { "203.0.113.0/24" => BERLIN, "198.51.100.0/24" => CANADA }.freeze
 
       def self.database
-        @database ||= Mmdb.write(File.join(Dir.tmpdir, "masks-geoip-#{Process.pid}.mmdb"), NETWORKS)
+        @database ||= begin
+          path = Mmdb.write(File.join(Dir.tmpdir, "masks-geoip-#{Process.pid}.mmdb"), NETWORKS)
+          Minitest.after_run { File.delete(path) if File.exist?(path) }
+          path
+        end
       end
 
       def with_geoip(path = Geoip.database)

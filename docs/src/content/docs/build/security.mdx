@@ -223,12 +223,15 @@ services:
       - ./GeoLite2-City.mmdb:/rails/geoip/GeoLite2-City.mmdb:ro
 ```
 
-- masks looks each address up in that file, on this server. It sends nothing to MaxMind or to anyone
-  else.
-- The place is the city and the country, in the account's language when the file has it. A country
-  database names the country alone. An address the file does not know shows the IP address alone.
+- masks looks each IP address up in that file, on this server. It sends nothing to MaxMind or to
+  anyone else.
+- The place is the city and the country, in the language the page is shown in when the file has
+  it. A country database names the country alone. An IP address the file does not know is shown
+  without a place.
 - The place appears on the account page under each device, in `/manage` on devices, sessions, and
   activity, and in every security email beside the IP address.
+- Every container that runs masks needs the variable and the file. That includes a worker running
+  apart from the web server, since the worker sends the security emails.
 - The server refuses to boot when the path names a file that is missing or is not a MaxMind-format
   database. Without the variable, nothing changes.
 - [GeoLite2](https://dev.maxmind.com/geoip/geolite2-free-geolocation-data) is free with a MaxMind

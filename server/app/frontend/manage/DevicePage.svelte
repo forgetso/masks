@@ -86,7 +86,7 @@
       ? [
           { term: t("device.facts.kind"), value: device.category },
           { term: t("device.facts.ip_address"), value: device.ipAddress, mono: true },
-          { term: t("device.facts.location"), value: device.location },
+          ...(device.location ? [{ term: t("device.facts.location"), value: device.location }] : []),
           { term: t("device.facts.user_agent"), value: device.userAgent, mono: true },
           { term: t("device.facts.first_seen"), value: day(device.createdAt) },
           { term: t("device.facts.last_seen"), value: moment(device.lastSeenAt) },

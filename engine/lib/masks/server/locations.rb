@@ -39,7 +39,7 @@ module Masks
           )
 
           place.to_s.present? ? place : nil
-        rescue IPAddr::InvalidAddressError, ArgumentError, MaxMind::DB::InvalidDatabaseError, SystemCallError
+        rescue StandardError
           nil
         end
 
@@ -48,13 +48,11 @@ module Masks
 
           unless File.file?(file) && File.readable?(file)
             raise "MASKS_GEOIP_PATH is #{file.inspect}, and there is no readable file there. Point it at a " \
-                  "MaxMind-format database such as GeoLite2-City.mmdb, or leave it unset to show addresses " \
+                  "MaxMind-format database such as GeoLite2-City.mmdb, or leave it unset to show IP addresses " \
                   "without a place."
           end
 
-          MaxMind::DB.new(file, mode: MaxMind::DB::MODE_FILE).close
-        rescue MaxMind::DB::InvalidDatabaseError => e
-          raise "MASKS_GEOIP_PATH is #{file.inspect}, which is not a MaxMind-format database. #{e.message}"
+          open!(file)
         end
 
         def reset!
@@ -66,6 +64,12 @@ module Masks
         end
 
         private
+
+          def open!(file)
+            MaxMind::DB.new(file, mode: MaxMind::DB::MODE_FILE).close
+          rescue StandardError => e
+            raise "MASKS_GEOIP_PATH is #{file.inspect}, which is not a MaxMind-format database. #{e.message}"
+          end
 
           def reader
             LOCK.synchronize do
