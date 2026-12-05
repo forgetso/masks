@@ -15,7 +15,8 @@ Rails.application.configure do
 
   config.force_ssl = ENV.fetch("RAILS_FORCE_SSL", "true") == "true"
   config.ssl_options = { redirect: { exclude: ->(request) { AssumeSsl.loopback?(request) } } }
-  config.session_store :cookie_store, key: "_server_session"
+  config.session_store :cookie_store, key: "_server_session", secure: false
+  config.middleware.insert_after ActionDispatch::Session::CookieStore, SecureSessionCookie
 
   config.log_tags = [ :request_id ]
   config.logger   = ActiveSupport::TaggedLogging.logger(STDOUT)
