@@ -79,7 +79,8 @@ module Masks
         def current_session
           return @current_session if defined?(@current_session)
 
-          @current_session = Session.resume(cookies.encrypted[:masks_session])
+          @current_session = Session.resume(cookies.encrypted[:masks_session],
+                                            device_public_id: cookies.signed[Device::COOKIE].presence)
         end
 
         def current_actor
@@ -337,7 +338,14 @@ module Masks
 
         def hold(actor, amr: [], policy: nil, first_factor: {}, authenticated_at: nil)
           return if actor.nil?
-          return current_session.first_factored!(first_factor, at: authenticated_at) if current_session&.actor_id == actor.id
+
+          if current_session&.actor_id == actor.id
+            current_session.first_factored!(first_factor, at: authenticated_at)
+            gained = Array(amr) - Array(current_session.amr)
+            current_session.update!(amr: Array(current_session.amr) | gained, second_factor_skipped: false) if gained.include?(Issuer::MULTI_FACTOR)
+
+            return current_session
+          end
 
           sign_out if current_session
 

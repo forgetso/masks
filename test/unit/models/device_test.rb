@@ -54,11 +54,12 @@ module Masks
           device = Device.identify(nil, user_agent: CHROME)
           session = Session.start!(actor: @actor, device: device)
 
-          assert_equal session.id, Session.resume(session.secret)&.id
+          assert_equal session.id, Session.resume(session.secret, device_public_id: device.public_id)&.id
+          assert_nil Session.resume(session.secret), "a session opens only with the device cookie it started with"
 
           device.rotate!
 
-          assert_nil Session.resume(session.secret)
+          assert_nil Session.resume(session.secret, device_public_id: device.public_id)
         end
       end
 

@@ -286,6 +286,25 @@ module Masks
           assert_equal 0, stranger.devices.count
         end
       end
+
+      test "a session cookie opens nothing without the device cookie it was signed in with" do
+        sign_in_as(@actor)
+
+        get "/"
+        assert_response :success
+
+        held = cookies[:masks_session]
+        cookies.delete(Device::COOKIE)
+
+        get "/"
+        assert_response :redirect
+
+        cookies[:masks_session] = held
+        cookies[Device::COOKIE] = "someone-elses-device"
+
+        get "/"
+        assert_response :redirect
+      end
     end
   end
 end

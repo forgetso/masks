@@ -96,7 +96,7 @@ module Masks
             held = URI.parse(registered)
             asked = URI.parse(candidate)
 
-            [ held, asked ].all? { |uri| uri.instance_of?(URI::HTTP) && LOOPBACK.include?(uri.hostname) && uri.userinfo.nil? && uri.fragment.nil? } &&
+            [ held, asked ].all? { |uri| uri.instance_of?(URI::HTTP) && LOOPBACK_LITERALS.include?(uri.hostname) && uri.userinfo.nil? && uri.fragment.nil? } &&
               held.hostname == asked.hostname && held.path == asked.path && held.query == asked.query
           rescue URI::InvalidURIError
             false

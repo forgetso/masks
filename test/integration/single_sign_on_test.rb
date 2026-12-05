@@ -66,6 +66,23 @@ module Masks
         assert_equal 1, within(@tenant) { Connection.live.count }
       end
 
+      test "a returning connection is still held to the domain list" do
+        provider = create_provider
+        actor = create_actor(@tenant, nickname: "ada", email: "ada@acme.test")
+        within(@tenant) { actor.update!(email_verified_at: Time.current) }
+
+        finish_sso(sub: "upstream-9", email: "ada@acme.test")
+        prove
+        assert_equal actor.id, signed_in_actor&.id
+
+        within(@tenant) { provider.update!(email_domains: "other.test") }
+        reset!
+        host! host_for(@tenant)
+        finish_sso(sub: "upstream-9", email: "ada@acme.test")
+
+        assert_equal 1, within(@tenant) { Session.live.count }
+      end
+
       test "a revoked connection is taken up again once the account proves itself" do
         create_provider
         actor = create_actor(@tenant, nickname: "ada", email: "ada@acme.test")

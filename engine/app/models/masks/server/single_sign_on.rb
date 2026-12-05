@@ -31,7 +31,11 @@ module Masks
 
         held = Connection.live.find_by(provider: provider, subject: subject)
 
-        return returning(held) if held
+        if held
+          admit!(email || held.email, verified: email.present? ? verified? : held.email_verified)
+
+          return returning(held)
+        end
 
         admit!
 
@@ -71,11 +75,11 @@ module Masks
           link(connection.actor)
         end
 
-        def admit!
+        def admit!(address = email, verified: verified?)
           return if provider.email_domain_list.empty? && policy.email_domains.empty?
 
-          refuse_unconfirmed! unless verified?
-          refuse_domain! unless provider.welcomes?(email) && policy.admits?(email)
+          refuse_unconfirmed! unless address.present? && verified
+          refuse_domain! unless provider.welcomes?(address) && policy.admits?(address)
         end
 
         def sync(actor)

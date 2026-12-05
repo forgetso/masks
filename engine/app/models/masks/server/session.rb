@@ -51,12 +51,13 @@ module Masks
           session
         end
 
-        def resume(secret)
+        def resume(secret, device_public_id: nil, bound: true)
           return nil if secret.blank?
 
           session = unexpired.includes(:device).find_by(digest: Digest::SHA256.hexdigest(secret.to_s))
 
           return nil unless session&.bound?
+          return nil if bound && session.device_id && session.device.public_id != device_public_id
 
           if session.idle?
             session.expire!

@@ -64,7 +64,7 @@ module Masks
         secret = cookies_for(request).encrypted[:masks_session]
         return nil if secret.blank?
 
-        Tenancy.switch(tenant) { Session.resume(secret)&.actor }
+        Tenancy.switch(tenant) { Session.resume(secret, bound: false)&.actor }
       end
 
       def cookies_for(request)

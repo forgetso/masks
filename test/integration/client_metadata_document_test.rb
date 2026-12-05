@@ -238,11 +238,20 @@ module Masks
         publish(redirect_uris: [ "http://localhost/callback", "http://127.0.0.1/callback", "http://[::1]/callback" ])
         sign_in_as(@actor)
 
-        %w[http://localhost:64730/callback http://127.0.0.1:50524/callback http://[::1]:8080/callback].each do |redirect_uri|
+        %w[http://127.0.0.1:50524/callback http://[::1]:8080/callback http://localhost/callback].each do |redirect_uri|
           authorize(client_id: DOCUMENT_URL, redirect_uri: redirect_uri)
 
           assert awaiting_consent?, "#{redirect_uri} is accepted"
         end
+      end
+
+      test "localhost is a name, not a loopback address, so it matches only as registered" do
+        publish(redirect_uris: [ "http://localhost/callback" ])
+        sign_in_as(@actor)
+
+        authorize(client_id: DOCUMENT_URL, redirect_uri: "http://localhost:64730/callback")
+
+        assert_response :bad_request
       end
 
       test "a loopback redirect_uri still has to match its scheme, host, path, and query" do

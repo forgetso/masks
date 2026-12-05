@@ -25,6 +25,7 @@ module Masks
       RESPONSE_TYPES = %w[code].freeze
       CHALLENGE_METHODS = %w[S256].freeze
       LOOPBACK = %w[localhost 127.0.0.1 ::1].freeze
+      LOOPBACK_LITERALS = %w[127.0.0.1 ::1].freeze
       DEFAULT_SCOPES = Scopes::STANDARD
       MACHINE_ACCESS_LIFETIME = 10.minutes
       LINKS = %i[client_uri tos_uri policy_uri].freeze
