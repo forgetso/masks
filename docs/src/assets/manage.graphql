@@ -1622,6 +1622,11 @@ type Mutation {
     passwordResetLifetime: Int
 
     """
+    Whether every client has to send a PKCE code challenge. Off asks it only of public clients.
+    """
+    pkceRequired: Boolean
+
+    """
     Address ranges, one per line in CIDR form, that add to a sign-in's risk score.
     """
     riskyNetworks: String
@@ -2435,6 +2440,11 @@ type Tenant {
   Seconds a password reset link stays valid.
   """
   passwordResetLifetime: Int!
+
+  """
+  Whether every client has to send a PKCE code challenge, as OAuth 2.1 requires. Off asks it only of public clients.
+  """
+  pkceRequired: Boolean!
 
   """
   Address ranges that add to a sign-in's risk score, one per line.

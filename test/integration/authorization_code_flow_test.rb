@@ -140,6 +140,24 @@ module Masks
         assert_equal "invalid_request", redirected["error"]
       end
 
+      test "every client sends a code challenge, unless the tenant asks it only of public clients" do
+        confidential = approve!(register)
+        sign_in_as(@actor)
+
+        authorize(client_id: confidential["client_id"], code_challenge: nil, code_challenge_method: nil)
+        assert_equal "invalid_request", redirected["error"]
+
+        within { @tenant.update!(pkce_required: false) }
+
+        authorize(client_id: confidential["client_id"], code_challenge: nil, code_challenge_method: nil)
+        assert awaiting_consent?
+
+        with_masks_config(pkce_required: true) do
+          assert within { @tenant.reload.pkce_required }
+          assert within { @tenant.pkce_pinned? }
+        end
+      end
+
       test "plain is not an accepted challenge method" do
         approve!(@registration)
         sign_in_as(@actor)

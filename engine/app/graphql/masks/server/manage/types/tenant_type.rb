@@ -22,6 +22,7 @@ module Masks
           field :texts, Boolean, null: false
           field :sign_in_policy, SignInPolicyType
           field :dynamic_registration, String, null: false
+          field :pkce_required, Boolean, null: false, description: "Whether every client has to send a PKCE code challenge, as OAuth 2.1 requires. Off asks it only of public clients."
           field :dynamic_client_scopes, [ String ]
           field :suspend_after, Integer
           field :delete_after, Integer

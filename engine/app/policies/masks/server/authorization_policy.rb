@@ -35,10 +35,12 @@ module Masks
         end
 
         def pkce_is_present_when_required
-          if client.public? && code_challenge.blank?
-            deny!("invalid_request",
-                  "a public client must send code_challenge",
-                  redirectable: true)
+          return if code_challenge.present?
+
+          if client.public?
+            deny!("invalid_request", "a public client must send code_challenge", redirectable: true)
+          elsif Current.tenant&.pkce_required
+            deny!("invalid_request", "every client sends code_challenge here", redirectable: true)
           end
         end
 

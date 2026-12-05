@@ -1534,7 +1534,8 @@ CREATE TABLE public.tenants (
     organization_invitation_lifetime integer DEFAULT 1209600 NOT NULL,
     password_reset_lifetime integer DEFAULT 1800 NOT NULL,
     email_verification_lifetime integer DEFAULT 172800 NOT NULL,
-    pinned_origin character varying
+    pinned_origin character varying,
+    pkce_required boolean DEFAULT true NOT NULL
 );
 
 
@@ -4219,6 +4220,7 @@ ALTER TABLE public.tokens ENABLE ROW LEVEL SECURITY;
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261205100000'),
 ('20261031100000'),
 ('20261021100000'),
 ('20261020150000'),

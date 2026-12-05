@@ -26,6 +26,7 @@ module Masks
         config.dynamic_client_scopes = ENV["MASKS_DYNAMIC_CLIENT_SCOPES"].presence
         config.named_by = ENV["MASKS_NAMED_BY"].presence
         config.dynamic_registration = ENV["MASKS_DYNAMIC_REGISTRATION"].presence
+        config.pkce_required = ENV["MASKS_PKCE_REQUIRED"].presence&.then { |value| %w[1 true].include?(value.downcase) }
         config.browsers_only = ENV["MASKS_BROWSERS_ONLY"].presence
         config.blocked_agents = ENV["MASKS_BLOCKED_AGENTS"].presence
         config.mail_from = ENV["MASKS_MAIL_FROM"].presence
@@ -101,6 +102,11 @@ module Masks
                 "account can be named by are a nickname, an email address, or either one. " \
                 "Set it to nickname, email or either, or leave it unset so each tenant's managers " \
                 "choose in /manage."
+        end
+
+        if ENV["MASKS_PKCE_REQUIRED"].present? && !%w[true false 1 0].include?(ENV["MASKS_PKCE_REQUIRED"].downcase)
+          raise "MASKS_PKCE_REQUIRED is #{ENV['MASKS_PKCE_REQUIRED'].inspect}. Set it to true or false, or leave it unset " \
+                "to let each tenant's managers choose."
         end
 
         if config.dynamic_registration && !%w[off anything bounded].include?(config.dynamic_registration)

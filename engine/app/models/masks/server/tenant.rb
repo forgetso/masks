@@ -212,6 +212,16 @@ module Masks
         self.class.pinned_registration.presence || super.presence || registration_unset
       end
 
+      def pkce_required
+        pinned = self.class.pinned_pkce
+
+        pinned.nil? ? super : pinned
+      end
+
+      def pkce_pinned?
+        !self.class.pinned_pkce.nil?
+      end
+
       def registration_pinned?
         self.class.pinned_registration.present?
       end
@@ -246,6 +256,10 @@ module Masks
 
         def pinned_registration
           ::Rails.configuration.masks.dynamic_registration
+        end
+
+        def pinned_pkce
+          ::Rails.configuration.masks.pkce_required
         end
 
         def resolve(host)
