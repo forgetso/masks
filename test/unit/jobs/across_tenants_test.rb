@@ -14,10 +14,10 @@ module Masks
         first = within { SigningKey.active.first }
 
         job = RotateSigningKeysJob.new
-        job.define_singleton_method(:advance) do |tenant|
+        job.define_singleton_method(:advance) do |tenant, algorithm|
           raise "the key store is gone" if tenant.id == broken.id
 
-          super(tenant)
+          super(tenant, algorithm)
         end
 
         travel(29.days + 1.hour) do

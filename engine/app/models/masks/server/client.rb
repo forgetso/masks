@@ -34,7 +34,7 @@ module Masks
       SCRIPTED_SCHEMES = %w[javascript data vbscript file blob about].freeze
       METADATA_STRINGS = %w[
         token_endpoint_auth_method subject_type sector_identifier_uri application_type client_uri logo_uri tos_uri
-        policy_uri backchannel_logout_uri jwks jwks_uri
+        policy_uri backchannel_logout_uri jwks jwks_uri id_token_signed_response_alg
       ].freeze
       METADATA_LISTS = %w[redirect_uris post_logout_redirect_uris resources authorization_details_types].freeze
       METADATA_SCOPES = %w[grant_types response_types].freeze
@@ -77,6 +77,8 @@ module Masks
       validates :token_endpoint_auth_method, inclusion: { in: AUTH_METHODS }
       validates :protocol, inclusion: { in: [ OIDC, SamlIdentity::PROTOCOL, FORWARD ] }
       validates :subject_type, inclusion: { in: Subjects::TYPES }
+      validates :id_token_signed_response_alg, inclusion: { in: SigningKey::ALGORITHMS }, allow_nil: true
+      normalizes :id_token_signed_response_alg, with: ->(value) { value.to_s.strip.presence }
       validate :grant_types_are_known
       validate :sector_is_derivable
       validate :sector_identifier_uri_is_owned, if: :sector_declared?
@@ -103,6 +105,10 @@ module Masks
 
       def pairwise?
         subject_type == Subjects::PAIRWISE
+      end
+
+      def id_token_algorithm
+        id_token_signed_response_alg.presence || tenant.signing_algorithm
       end
 
       def may_target?(resource)

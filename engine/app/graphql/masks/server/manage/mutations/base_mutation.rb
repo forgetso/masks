@@ -130,6 +130,12 @@ module Masks
               Masks::Server::Organization.find_by(key: key) || refuse!("no organization keyed #{key}")
             end
 
+            def algorithm!(algorithm)
+              return algorithm if Masks::Server::SigningKey::ALGORITHMS.include?(algorithm)
+
+              refuse!("a signing algorithm is #{Masks::Server::SigningKey::ALGORITHMS.join(' or ')}")
+            end
+
             def signing_key!(kid)
               Masks::Server::SigningKey.find_by(kid: kid) || refuse!("no signing key with that kid")
             end

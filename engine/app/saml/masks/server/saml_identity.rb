@@ -69,7 +69,7 @@ module Masks
       end
 
       def self.sign(issuer, xml)
-        key = issuer.key
+        key = issuer.key(SigningKey::RSA)
         document = XMLSecurity::Document.new(xml)
         document.sign_document(key.private_key, key.certificate, XMLSecurity::Document::RSA_SHA256, XMLSecurity::Document::SHA256)
         document.to_s

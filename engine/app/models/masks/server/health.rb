@@ -285,7 +285,7 @@ module Masks
       end
 
       def keys_result
-        active = SigningKey.active.first
+        active = SigningKey.active.signing(Current.tenant.signing_algorithm).first
 
         return failing("keys", "missing") if active.nil?
 

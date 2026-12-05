@@ -4,58 +4,77 @@ module Masks
       include TenantScoped
 
       SIZE = 2048
-      ALGORITHM = "RS256".freeze
+      CURVE = "prime256v1".freeze
+      RSA = "RS256".freeze
+      EC = "ES256".freeze
+      ALGORITHMS = [ RSA, EC ].freeze
+      ALGORITHM = RSA
       OVERLAP = 24.hours
 
       encrypts :private_pem
 
+      validates :algorithm, inclusion: { in: ALGORITHMS }
+
       scope :active, -> { where(retired_at: nil).where.not(activated_at: nil).order(activated_at: :desc) }
       scope :staged, -> { where(activated_at: nil, retired_at: nil).order(created_at: :desc) }
       scope :published, -> { where("retired_at IS NULL OR retired_at > ?", Time.current).order(activated_at: :desc) }
+      scope :signing, ->(algorithm) { where(algorithm: algorithm) }
 
       class << self
         attr_writer :generator
 
         def generator
-          @generator ||= -> { OpenSSL::PKey::RSA.generate(SIZE) }
+          @generator ||= ->(algorithm) { algorithm == EC ? OpenSSL::PKey::EC.generate(CURVE) : OpenSSL::PKey::RSA.generate(SIZE) }
         end
 
-        def generate!(tenant:, activate: true)
-          rsa = generator.call
+        def generate!(tenant:, activate: true, algorithm: tenant.signing_algorithm)
+          raise ArgumentError, "#{algorithm} is not a signing algorithm masks offers" unless ALGORITHMS.include?(algorithm)
+
+          pkey = generator.call(algorithm)
           kid = SecureRandom.uuid
 
           create!(
             tenant: tenant,
             kid: kid,
-            algorithm: ALGORITHM,
-            private_pem: rsa.to_pem,
-            public_jwk: jwk_for(rsa.public_key, kid),
+            algorithm: algorithm,
+            private_pem: pkey.to_pem,
+            public_jwk: jwk_for(pkey, kid, algorithm),
             activated_at: (Time.current if activate)
           ).tap(&:certificate)
         end
 
-        def stage!(tenant:)
-          generate!(tenant: tenant, activate: false)
+        def stage!(tenant:, algorithm: tenant.signing_algorithm)
+          generate!(tenant: tenant, activate: false, algorithm: algorithm)
         end
 
-        def rotate!(tenant:)
-          stage!(tenant: tenant).activate!
+        def rotate!(tenant:, algorithm: tenant.signing_algorithm)
+          stage!(tenant: tenant, algorithm: algorithm).activate!
         end
 
-        def jwk_for(public_key, kid)
-          {
-            "kty" => "RSA",
-            "use" => "sig",
-            "alg" => ALGORITHM,
-            "kid" => kid,
-            "n" => Base64.urlsafe_encode64(public_key.n.to_s(2), padding: false),
-            "e" => Base64.urlsafe_encode64(public_key.e.to_s(2), padding: false)
-          }
+        def jwk_for(pkey, kid, algorithm = RSA)
+          held = { "use" => "sig", "alg" => algorithm, "kid" => kid }
+
+          if algorithm == EC
+            point = pkey.public_key.to_bn(:uncompressed).to_s(2)
+
+            held.merge(
+              "kty" => "EC",
+              "crv" => "P-256",
+              "x" => Base64.urlsafe_encode64(point[1, 32], padding: false),
+              "y" => Base64.urlsafe_encode64(point[33, 32], padding: false)
+            )
+          else
+            held.merge(
+              "kty" => "RSA",
+              "n" => Base64.urlsafe_encode64(pkey.n.to_s(2), padding: false),
+              "e" => Base64.urlsafe_encode64(pkey.e.to_s(2), padding: false)
+            )
+          end
         end
       end
 
       def private_key
-        @private_key ||= OpenSSL::PKey::RSA.new(private_pem)
+        @private_key ||= OpenSSL::PKey.read(private_pem)
       end
 
       def certificate
@@ -73,7 +92,7 @@ module Masks
       def activate!
         transaction do
           update!(activated_at: Time.current)
-          self.class.active.where.not(id: id).update_all(retired_at: OVERLAP.from_now)
+          self.class.active.signing(algorithm).where.not(id: id).update_all(retired_at: OVERLAP.from_now)
         end
 
         self
@@ -101,7 +120,7 @@ module Masks
             certificate.serial = OpenSSL::BN.new(Digest::SHA256.hexdigest(kid)[0, 30], 16)
             certificate.subject = name
             certificate.issuer = name
-            certificate.public_key = private_key.public_key
+            certificate.public_key = OpenSSL::PKey.read(private_key.public_to_pem)
             certificate.not_before = (activated_at || created_at || Time.current) - 1.day
             certificate.not_after = certificate.not_before + 10.years
             certificate.sign(private_key, OpenSSL::Digest.new("SHA256"))

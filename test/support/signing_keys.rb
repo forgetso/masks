@@ -11,6 +11,6 @@ module Masks
       end
     end
 
-    SigningKey.generator = -> { TestSigningKeys.next_key }
+    SigningKey.generator = ->(algorithm) { algorithm == SigningKey::EC ? OpenSSL::PKey::EC.generate(SigningKey::CURVE) : TestSigningKeys.next_key }
   end
 end

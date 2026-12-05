@@ -42,6 +42,20 @@ module Masks
         assert within { first.reload.retired_at.present? }
       end
 
+      test "a tenant that signs with both algorithms rotates a key for each" do
+        @tenant.update!(key_rotation_days: 30, signing_algorithm: "ES256")
+        within { @tenant.signing_key(SigningKey::EC) }
+        before = within { SigningKey.active.pluck(:algorithm) }.sort
+
+        travel(29.days + 1.hour) { RotateSigningKeysJob.perform_now }
+        assert_equal %w[ES256 RS256], within { SigningKey.staged.pluck(:algorithm) }.sort
+
+        travel(30.days + 2.hours) { RotateSigningKeysJob.perform_now }
+
+        assert_equal before, within { SigningKey.active.pluck(:algorithm) }.sort
+        assert_equal 2, within { SigningKey.where.not(retired_at: nil).count }
+      end
+
       test "a schedule outside a week to a year is refused" do
         assert_raises(ActiveRecord::RecordInvalid) { @tenant.update!(key_rotation_days: 3) }
       end

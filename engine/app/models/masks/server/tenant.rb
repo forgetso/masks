@@ -51,6 +51,7 @@ module Masks
       validates :accent_color, format: { with: ACCENT }, allow_nil: true
       validates :key_rotation_days, numericality: { only_integer: true, in: 7..365 }, allow_nil: true
       validates :dynamic_registration, inclusion: { in: REGISTRATIONS }, allow_nil: true
+      validates :signing_algorithm, inclusion: { in: SigningKey::ALGORITHMS }
       validates :suspend_after, :delete_after, numericality: { only_integer: true, in: IDLE_DAYS }, allow_nil: true
       validates :event_retention_days, numericality: { only_integer: true, in: RETENTION_DAYS }, allow_nil: true
       def self.spoken(seconds)
@@ -341,8 +342,8 @@ module Masks
         end
       end
 
-      def signing_key
-        Tenancy.switch(self) { signing_keys.active.first } || ensure_signing_key!
+      def signing_key(algorithm = signing_algorithm)
+        Tenancy.switch(self) { signing_keys.active.signing(algorithm).first } || ensure_signing_key!(algorithm)
       end
 
       def save(**options, &block) = keyed { super }
@@ -388,9 +389,9 @@ module Masks
         "#{subdomain} is not set up. Its setup token is #{setup_token!}"
       end
 
-      def ensure_signing_key!
+      def ensure_signing_key!(algorithm = SigningKey::RSA)
         Tenancy.switch(self) do
-          signing_keys.active.first || SigningKey.generate!(tenant: self)
+          signing_keys.active.signing(algorithm).first || SigningKey.generate!(tenant: self, algorithm: algorithm)
         end
       end
 

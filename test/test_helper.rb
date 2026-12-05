@@ -249,7 +249,7 @@ module Masks
       def claims_in(jwt, tenant = @tenant)
         JWT.decode(
           jwt, nil, true,
-          algorithms: [ SigningKey::ALGORITHM ],
+          algorithms: SigningKey::ALGORITHMS,
           jwks: issuer_for(tenant).jwks
         ).first
       end

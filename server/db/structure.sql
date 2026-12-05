@@ -327,7 +327,8 @@ CREATE TABLE public.clients (
     handshake_return_to character varying,
     refresh_token_absolute_lifetime integer,
     app_passwords boolean DEFAULT false NOT NULL,
-    forward_auth_rules jsonb DEFAULT '[]'::jsonb NOT NULL
+    forward_auth_rules jsonb DEFAULT '[]'::jsonb NOT NULL,
+    id_token_signed_response_alg character varying
 );
 
 ALTER TABLE ONLY public.clients FORCE ROW LEVEL SECURITY;
@@ -1535,7 +1536,8 @@ CREATE TABLE public.tenants (
     password_reset_lifetime integer DEFAULT 1800 NOT NULL,
     email_verification_lifetime integer DEFAULT 172800 NOT NULL,
     pinned_origin character varying,
-    pkce_required boolean DEFAULT true NOT NULL
+    pkce_required boolean DEFAULT true NOT NULL,
+    signing_algorithm character varying DEFAULT 'RS256'::character varying NOT NULL
 );
 
 
@@ -4220,6 +4222,7 @@ ALTER TABLE public.tokens ENABLE ROW LEVEL SECURITY;
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261205110000'),
 ('20261205100000'),
 ('20261031100000'),
 ('20261021100000'),

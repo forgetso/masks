@@ -8,6 +8,7 @@ module Masks
           argument :name, String, required: false
           argument :dynamic_client_scopes, [ String ], required: false
           argument :dynamic_registration, String, required: false
+          argument :signing_algorithm, String, required: false, description: "RS256 or ES256 for the tokens the tenant signs. SAML always signs with RSA."
           argument :pkce_required, Boolean, required: false,
                                             description: "Whether every client has to send a PKCE code challenge. Off asks it only of public clients."
           argument :named_by, String, required: false
@@ -43,7 +44,7 @@ module Masks
 
           field :tenant, Types::TenantType, null: false
 
-          def resolve(name: nil, dynamic_client_scopes: nil, dynamic_registration: nil, pkce_required: nil,
+          def resolve(name: nil, dynamic_client_scopes: nil, dynamic_registration: nil, pkce_required: nil, signing_algorithm: nil,
                       named_by: nil, browsers_only: nil, blocked_agents: nil, sign_in_policy: nil,
                       suspend_after: nil, delete_after: nil, event_retention_days: nil, risky_networks: nil,
                       accent_color: nil, key_rotation_days: nil, ldap_enabled: nil, ldap_password_only: nil, **link_lifetimes)
@@ -79,6 +80,8 @@ module Masks
 
               tenant.dynamic_registration = dynamic_registration
             end
+
+            tenant.signing_algorithm = algorithm!(signing_algorithm) unless signing_algorithm.nil?
 
             unless pkce_required.nil?
               refuse!("MASKS_PKCE_REQUIRED pins whether every client sends a code challenge here") if tenant.pkce_pinned?

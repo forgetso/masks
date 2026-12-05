@@ -20,8 +20,8 @@ module Masks
         origin
       end
 
-      def key
-        @key ||= tenant.signing_key
+      def key(algorithm = tenant.signing_algorithm)
+        (@keys ||= {})[algorithm] ||= tenant.signing_key(algorithm)
       end
 
       def manage_resource
@@ -50,14 +50,14 @@ module Masks
         ManageRoles::SCOPES.index_with { |scope| Scopes.description_for(scope, locale: locale) }
       end
 
-      def sign(claims, typ: "JWT")
-        key.sign(claims, typ: typ)
+      def sign(claims, typ: "JWT", algorithm: nil)
+        key(algorithm || tenant.signing_algorithm).sign(claims, typ: typ)
       end
 
       def verify(token, typ:, required:, verify_expiration: true)
         claims, header = JWT.decode(
           token.to_s, nil, true,
-          algorithms: [ SigningKey::ALGORITHM ],
+          algorithms: SigningKey::ALGORITHMS,
           jwks: jwks,
           iss: url, verify_iss: true,
           verify_expiration: verify_expiration,
@@ -113,7 +113,7 @@ module Masks
           "c_hash" => half_hash(code),
           "tenant" => tenant.to_identity,
           Actor::AVATARS_CLAIM => Avatars.urls(actor, subject: subject, origin: url)
-        }.compact)
+        }.compact, algorithm: client.id_token_algorithm)
       end
 
       def logout_token(client:, subject:, sid: nil, issued_at: Time.current)
@@ -126,7 +126,7 @@ module Masks
           "events" => { LOGOUT_EVENT => {} },
           "sub" => subject,
           "sid" => sid
-        }.compact, typ: LOGOUT_TOKEN_TYPE)
+        }.compact, typ: LOGOUT_TOKEN_TYPE, algorithm: client.id_token_algorithm)
       end
 
       def acr_for(amr)
@@ -180,7 +180,7 @@ module Masks
           "introspection_endpoint_auth_methods_supported" => Client::AUTH_METHODS,
           "subject_types_supported" => Subjects::TYPES,
           "acr_values_supported" => ACR_VALUES,
-          "id_token_signing_alg_values_supported" => [ SigningKey::ALGORITHM ],
+          "id_token_signing_alg_values_supported" => SigningKey::ALGORITHMS,
           "token_endpoint_auth_methods_supported" => Client::AUTH_METHODS,
           "token_endpoint_auth_signing_alg_values_supported" => ClientKeys::ALGORITHMS,
           "revocation_endpoint_auth_signing_alg_values_supported" => ClientKeys::ALGORITHMS,
