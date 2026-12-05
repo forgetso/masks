@@ -236,7 +236,7 @@ services:
   database. Without the variable, nothing changes.
 - [GeoLite2](https://dev.maxmind.com/geoip/geolite2-free-geolocation-data) is free with a MaxMind
   account. Its license asks you to keep the file current, and MaxMind's `geoipupdate` does that on
-  a schedule. Restart masks after the file changes.
+  a schedule. masks reads a replaced file within half a minute, with no restart.
 
 ### Editing an email template
 

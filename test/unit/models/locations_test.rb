@@ -69,6 +69,26 @@ module Masks
         assert_nil Locations.check!(Geoip.database)
         assert_nil Locations.check!(nil)
       end
+
+      test "a replaced database file is read within half a minute, with no restart" do
+        Dir.mktmpdir do |dir|
+          file = File.join(dir, "GeoLite2-City.mmdb")
+          Mmdb.write(file, Geoip::NETWORKS)
+
+          with_geoip(file) do
+            assert_equal "Berlin, Germany", Locations.describe("203.0.113.9")
+
+            Mmdb.write("#{file}.next", { "203.0.113.0/24" => Geoip::CANADA })
+            File.rename("#{file}.next", file)
+
+            assert_equal "Berlin, Germany", Locations.describe("203.0.113.9")
+
+            travel(Locations::RECHECK + 1) do
+              assert_equal "Canada", Locations.describe("203.0.113.9")
+            end
+          end
+        end
+      end
     end
   end
 end

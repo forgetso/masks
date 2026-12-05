@@ -5,6 +5,7 @@ module Masks
     module Locations
       FALLBACK = "en".freeze
       LOCK = Mutex.new
+      RECHECK = 30
 
       Place = Struct.new(:city, :region, :country, :country_code, keyword_init: true) do
         def to_s
@@ -52,7 +53,7 @@ module Masks
                   "without a place."
           end
 
-          open!(file)
+          probe!(file)
         end
 
         def reset!
@@ -60,12 +61,14 @@ module Masks
             @reader&.close
             @reader = nil
             @opened = nil
+            @stamp = nil
+            @checked_at = nil
           end
         end
 
         private
 
-          def open!(file)
+          def probe!(file)
             MaxMind::DB.new(file, mode: MaxMind::DB::MODE_FILE).close
           rescue StandardError => e
             raise "MASKS_GEOIP_PATH is #{file.inspect}, which is not a MaxMind-format database. #{e.message}"
@@ -73,14 +76,36 @@ module Masks
 
           def reader
             LOCK.synchronize do
-              if @opened != path
-                @reader&.close
-                @reader = MaxMind::DB.new(path, mode: MaxMind::DB::MODE_FILE)
-                @opened = path
-              end
+              open!(path) if @reader.nil? || @opened != path || replaced?
 
               @reader
             end
+          end
+
+          def replaced?
+            return false if @checked_at && Time.now - @checked_at < RECHECK
+
+            @checked_at = Time.now
+            seen = stamp(@opened)
+
+            seen.present? && seen != @stamp
+          end
+
+          def open!(file)
+            @reader&.close
+            @reader = nil
+            @reader = MaxMind::DB.new(file, mode: MaxMind::DB::MODE_FILE)
+            @opened = file
+            @stamp = stamp(file)
+            @checked_at = Time.now
+          end
+
+          def stamp(file)
+            stat = File.stat(file)
+
+            [ stat.ino, stat.size, stat.mtime ]
+          rescue SystemCallError
+            nil
           end
 
           def named(entity, locale)
