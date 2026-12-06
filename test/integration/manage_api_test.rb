@@ -286,6 +286,40 @@ module Masks
         assert_match(/secrets/, asked["errors"].first["message"])
       end
 
+      test "a captcha is saved with its keys, its secret never comes back out, and a policy asks for it" do
+        held = bearer
+
+        services = ask(%(query { captchaServices { service label siteKeyLabel secretLabel signupUrl } }), held)
+        assert_includes services.dig("data", "captchaServices").pluck("service"), "turnstile"
+
+        body = ask(<<~GQL, held)
+          mutation {
+            updateCaptcha(service: "turnstile", siteKey: "site-key", secret: "captcha-secret") {
+              tenant { captcha { service label siteKey secretHeld } }
+            }
+          }
+        GQL
+
+        assert_nil body["errors"]
+        assert_equal({ "service" => "turnstile", "label" => "Cloudflare Turnstile", "siteKey" => "site-key", "secretHeld" => true },
+                     body.dig("data", "updateCaptcha", "tenant", "captcha"))
+        assert_equal "captcha-secret", within(@tenant) { @tenant.reload.captcha_secret }
+
+        moved = ask(%(mutation { updateCaptcha(service: "hcaptcha", siteKey: "other-key") { tenant { name } } }), held)
+        assert_match(/needs a secret/, moved["errors"].first["message"])
+
+        policy = ask(<<~GQL, held)
+          mutation {
+            createSignInPolicy(key: "guarded", name: "Guarded", captcha: "always") { signInPolicy { captcha } }
+          }
+        GQL
+        assert_equal "always", policy.dig("data", "createSignInPolicy", "signInPolicy", "captcha")
+
+        removed = ask(%(mutation { updateCaptcha(service: "") { tenant { captcha { service } } } }), held)
+        assert_nil removed.dig("data", "updateCaptcha", "tenant", "captcha")
+        assert_nil within(@tenant) { @tenant.reload.captcha_secret }
+      end
+
       test "a sign-in policy is created, named as the default, and chosen by a client" do
         held = bearer
 

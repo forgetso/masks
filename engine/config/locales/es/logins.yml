@@ -5,6 +5,7 @@ es:
       title_to: "Iniciar sesión en %{tenant}"
 
     shared:
+      captcha_broken: "La comprobación que demuestra que eres una persona no se cargó. Permite los scripts en esta página y vuelve a cargarla."
       continue: "Continuar"
       code: "Código de seis dígitos"
       send_again: "Volver a enviarlo"
@@ -270,6 +271,9 @@ es:
       confirmation-expired: "Ese código caducó. Envía otro."
       signup-domain-refused: "Aquí no se pueden crear cuentas con esa dirección."
       work-unsolved: "Este navegador no terminó la comprobación que frena los registros automáticos. Inténtalo de nuevo."
+      captcha-missing: "Completa la comprobación que demuestra que eres una persona."
+      captcha-failed: "Esa comprobación no se superó. Inténtalo de nuevo."
+      captcha-unreachable: "La comprobación que demuestra que eres una persona no pudo llegar a su servicio. Inténtalo de nuevo en un minuto."
       invitation-expired: "Esa invitación ya no es válida. Pide otra."
       reset-expired: "Ese enlace de restablecimiento ya no es válido. Pide otro."
       no-mailer: "Este servidor aún no puede enviar correo, así que no puede restablecer tu contraseña. Pide a quien lo administra un enlace para restablecerla."

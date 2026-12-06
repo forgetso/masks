@@ -2,6 +2,7 @@
 import { onMount } from "svelte";
 import { autofill, autofillable, settle } from "../lib/passkey.js";
 import Action from "../shared/Action.svelte";
+import Captcha from "../shared/Captcha.svelte";
 import Otherwise from "../shared/Otherwise.svelte";
 import ProviderButtons from "../shared/ProviderButtons.svelte";
 import PromptHeader from "../shared/PromptHeader.svelte";
@@ -9,8 +10,11 @@ import PromptHeader from "../shared/PromptHeader.svelte";
 let { login } = $props();
 
 let identifier = $state("");
+let solved = $state(false);
+let captcha = $state(null);
 
-const valid = $derived(identifier.trim().length > 0);
+const asking = $derived(Boolean(login.auth.captcha?.everyone));
+const valid = $derived(identifier.trim().length > 0 && (!asking || solved));
 
 onMount(() => {
   let live = true;
@@ -32,11 +36,13 @@ onMount(() => {
   };
 });
 
-function onsubmit(event) {
+async function onsubmit(event) {
   event.preventDefault();
 
   if (valid && !login.loading) {
-    login.submit("identify", { identifier });
+    const token = asking ? await captcha?.token() : null;
+
+    login.submit("identify", token ? { identifier, captcha: token } : { identifier });
   }
 }
 </script>
@@ -63,6 +69,10 @@ function onsubmit(event) {
         <span class="field-hint">{login.t("signup_hint")}</span>
       {/if}
     </label>
+
+    {#if asking}
+      <Captcha {login} action="sign_in" bind:solved bind:handle={captcha} />
+    {/if}
 
     <Action
       {login}

@@ -8,6 +8,10 @@ en:
         email_code: "emailed code"
         otp: "authenticator app"
         backup_codes: "backup codes"
+      captchas:
+        "off": "off"
+        signup: "at signup"
+        always: "every sign-in"
       confirmations:
         none: "none"
         code: "emailed code"
@@ -57,6 +61,7 @@ en:
         confirmation: "Confirmation"
         signup_scopes: "Signup scopes"
         proof_of_work: "Browser check at signup"
+        captcha: "Captcha"
       values:
         open: "open"
         invitation_only: "invitation only"

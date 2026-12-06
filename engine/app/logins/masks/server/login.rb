@@ -2,6 +2,7 @@ module Masks
   module Server
     class Login
       STATES = [
+        LoginStates::HumanCheck,
         LoginStates::Invitation,
         LoginStates::PasswordReset,
         LoginStates::Passkey,
@@ -359,7 +360,7 @@ module Masks
         forget_vanished_actor!
         states.each(&:reload!)
         Current.organization = organization
-        states.each { |state| state.event!(event) } if event
+        catch(LoginState::HALT) { states.each { |state| state.event!(event) } } if event
         Current.organization = organization
         @prompting = nil
 

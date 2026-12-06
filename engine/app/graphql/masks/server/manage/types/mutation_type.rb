@@ -74,6 +74,7 @@ module Masks
           field :archive_sender, mutation: Mutations::ArchiveSender
           field :restore_sender, mutation: Mutations::RestoreSender
           field :test_sender, mutation: Mutations::TestSender
+          field :update_captcha, mutation: Mutations::UpdateCaptcha
           field :create_event_stream, mutation: Mutations::CreateEventStream
           field :update_event_stream, mutation: Mutations::UpdateEventStream
           field :update_mail_template, mutation: Mutations::UpdateMailTemplate

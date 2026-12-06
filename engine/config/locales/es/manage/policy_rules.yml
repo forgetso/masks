@@ -8,6 +8,10 @@ es:
         email_code: "código por correo"
         otp: "aplicación de autenticación"
         backup_codes: "códigos de respaldo"
+      captchas:
+        "off": "no"
+        signup: "al registrarse"
+        always: "en cada inicio de sesión"
       confirmations:
         none: "ninguna"
         code: "código por correo"
@@ -57,6 +61,7 @@ es:
         confirmation: "Confirmación"
         signup_scopes: "Alcances de registro"
         proof_of_work: "Comprobación del navegador al registrarse"
+        captcha: "Captcha"
       values:
         open: "abierto"
         invitation_only: "solo por invitación"

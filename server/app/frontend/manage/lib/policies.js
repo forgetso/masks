@@ -2,7 +2,7 @@ import { t } from "./copy.js";
 
 export const POLICY_FIELDS = `
   key name signup nickname email emailVerified phone phoneVerified
-  passwordMinimum refuseCommonPasswords passwordRequired firstFactors secondFactors secondFactorRequired appsRequireSecondFactor sessionLifetime sessionIdleTimeout refuseBreachedPasswords riskStepUpAt riskRefuseAt proofOfWork
+  passwordMinimum refuseCommonPasswords passwordRequired firstFactors secondFactors secondFactorRequired appsRequireSecondFactor sessionLifetime sessionIdleTimeout refuseBreachedPasswords riskStepUpAt riskRefuseAt proofOfWork captcha
   emailDomains providers confirmation hidden signupScopes archivedAt
 `;
 
@@ -18,6 +18,8 @@ const FACTORS = [
 const CONFIRMATIONS = ["none", "code", "link", "approval"];
 
 const PRESENCE = ["off", "optional", "required"];
+
+const CAPTCHAS = ["off", "signup", "always"];
 
 const known = (list, group, value) =>
   list.includes(value) ? t(`policy_rules.${group}.${value}`) : value;
@@ -59,6 +61,7 @@ function describePolicy(policy) {
         ? t("policy_rules.values.bits", { bits: policy.proofOfWork })
         : value("off"),
     ],
+    [term("captcha"), known(CAPTCHAS, "captchas", policy.captcha)],
     [term("hidden"), yes(policy.hidden)],
     [term("nickname"), known(PRESENCE, "presence", policy.nickname)],
     [term("email"), known(PRESENCE, "presence", policy.email)],

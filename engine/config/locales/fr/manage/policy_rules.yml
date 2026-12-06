@@ -8,6 +8,10 @@ fr:
         email_code: "code par e-mail"
         otp: "application d’authentification"
         backup_codes: "codes de secours"
+      captchas:
+        "off": "non"
+        signup: "à l’inscription"
+        always: "à chaque connexion"
       confirmations:
         none: "aucune"
         code: "code par e-mail"
@@ -57,6 +61,7 @@ fr:
         confirmation: "Confirmation"
         signup_scopes: "Portées à l’inscription"
         proof_of_work: "Vérification du navigateur à l’inscription"
+        captcha: "Captcha"
       values:
         open: "ouverte"
         invitation_only: "sur invitation uniquement"

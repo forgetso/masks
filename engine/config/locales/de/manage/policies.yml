@@ -26,6 +26,10 @@ de:
         email: "Codes per E-Mail"
         sms: "Codes per SMS"
         trusted_device: "Genehmigung von einem vertrauenswürdigen Gerät"
+      captchas:
+        "off": "Nie"
+        signup: "Bei der Registrierung"
+        always: "Bei jeder Anmeldung und Registrierung"
       confirmations:
         none: "Keine"
         code: "Code per E-Mail"
@@ -87,6 +91,11 @@ de:
           legend: "Zweiter Faktor"
           required: "Für alle erforderlich, nicht nur für Verwalter"
           apps: "Bei einer Anmeldung an einem Client erneut abgefragt, wenn die Sitzung keinen verwendet hat"
+        captcha:
+          legend: "Captcha"
+          ask: "Abfragen"
+          hint: "Verwendet %{service}. Eine Person besteht es einmal pro Anmeldung. Bei jeder Anmeldung kommt es, bevor masks das Konto sucht."
+          none: "Noch kein Captcha-Dienst. Fügen Sie auf dieser Seite unter Captcha einen hinzu."
         risk:
           legend: "Risiko"
           step_up: "Zweiten Faktor verlangen ab einem Wert von"

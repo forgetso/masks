@@ -12,15 +12,18 @@ module Masks
       UI_LOCALES = "masks_ui_locales".freeze
 
       content_security_policy do |policy|
+        captcha = Captcha.hosts_for(Current.tenant)
+
         policy.default_src :self
         policy.base_uri :none
         policy.object_src :none
         policy.frame_ancestors :none
-        policy.script_src :self
-        policy.style_src :self, :unsafe_inline
-        policy.img_src :self, :data
+        policy.frame_src :self, *captcha[:frame]
+        policy.script_src :self, *captcha[:script]
+        policy.style_src :self, :unsafe_inline, *captcha[:style]
+        policy.img_src :self, :data, *captcha[:image]
         policy.font_src :self, :data
-        policy.connect_src(*([ :self ] + (::Rails.env.development? ? %i[ws wss http] : [])))
+        policy.connect_src(*([ :self ] + (::Rails.env.development? ? %i[ws wss http] : []) + captcha[:connect]))
       end
 
       around_action :in_locale

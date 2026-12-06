@@ -1,4 +1,5 @@
 <script>
+  import CaptchaSettings from "./CaptchaSettings.svelte";
   import SignInRules from "./SignInRules.svelte";
   import { createFeedback } from "./lib/feedback.svelte.js";
   import ScopesEditor from "./ScopesEditor.svelte";
@@ -17,7 +18,7 @@
   const FIELDS = `
     key name signup nickname email emailVerified phone phoneVerified
     passwordMinimum refuseCommonPasswords passwordRequired firstFactors secondFactors secondFactorRequired appsRequireSecondFactor
-    sessionLifetime sessionIdleTimeout refuseBreachedPasswords riskStepUpAt riskRefuseAt proofOfWork
+    sessionLifetime sessionIdleTimeout refuseBreachedPasswords riskStepUpAt riskRefuseAt proofOfWork captcha
     emailDomains providers confirmation hidden signupScopes default archivedAt
     clients { clientId name }
   `;
@@ -27,7 +28,7 @@
       active: signInPolicies { ${FIELDS} }
       archived: signInPolicies(archived: true) { ${FIELDS} }
       providers { key name }
-      tenant { namedBy texts mails }
+      tenant { namedBy texts mails captcha { label } }
       scopesSupported
     }
   `;
@@ -38,7 +39,7 @@
     $refuseCommonPasswords: Boolean, $passwordRequired: Boolean, $firstFactors: [String!], $secondFactors: [String!],
     $secondFactorRequired: Boolean, $appsRequireSecondFactor: Boolean,
     $sessionLifetime: Int, $sessionIdleTimeout: Int,
-    $refuseBreachedPasswords: Boolean, $riskStepUpAt: Int, $riskRefuseAt: Int, $proofOfWork: Int, $emailDomains: [String!], $providers: [String!],
+    $refuseBreachedPasswords: Boolean, $riskStepUpAt: Int, $riskRefuseAt: Int, $proofOfWork: Int, $captcha: String, $emailDomains: [String!], $providers: [String!],
     $everyProvider: Boolean, $confirmation: String, $hidden: Boolean, $signupScopes: [String!]
   `;
 
@@ -49,7 +50,7 @@
     firstFactors: $firstFactors, secondFactors: $secondFactors,
     secondFactorRequired: $secondFactorRequired, appsRequireSecondFactor: $appsRequireSecondFactor,
     sessionLifetime: $sessionLifetime, sessionIdleTimeout: $sessionIdleTimeout,
-    refuseBreachedPasswords: $refuseBreachedPasswords, riskStepUpAt: $riskStepUpAt, riskRefuseAt: $riskRefuseAt, proofOfWork: $proofOfWork, emailDomains: $emailDomains,
+    refuseBreachedPasswords: $refuseBreachedPasswords, riskStepUpAt: $riskStepUpAt, riskRefuseAt: $riskRefuseAt, proofOfWork: $proofOfWork, captcha: $captcha, emailDomains: $emailDomains,
     providers: $providers, everyProvider: $everyProvider, confirmation: $confirmation,
     hidden: $hidden, signupScopes: $signupScopes
   `;
@@ -94,6 +95,8 @@
 
   const CONFIRMATIONS = labelled("confirmations", ["none", "code", "link", "approval"]);
 
+  const CAPTCHAS = labelled("captchas", ["off", "signup", "always"]);
+
   const ACCOUNT_FIELDS = ["nickname", "email", "phone"].map((field) => [field, t(`policies.form.account.${field}`)]);
 
   const BLANK = {
@@ -118,6 +121,7 @@
     riskStepUpAt: null,
     riskRefuseAt: null,
     proofOfWork: 17,
+    captcha: "off",
     emailDomains: "",
     providers: null,
     confirmation: "none",
@@ -206,6 +210,7 @@
       riskStepUpAt: draft.riskStepUpAt,
       riskRefuseAt: draft.riskRefuseAt,
       proofOfWork: Number(draft.proofOfWork) || 0,
+      captcha: draft.captcha,
       emailDomains: draft.emailDomains.split(/[\s,]+/).filter(Boolean),
       providers: draft.providers ?? [],
       everyProvider: draft.providers === null,
@@ -474,6 +479,25 @@
           </div>
 
           <div class="policy-row">
+            <span class="legend">{t("policies.form.captcha.legend")}</span>
+            <div class="policy-controls">
+              <label class="flex items-center gap-2 text-sm">
+                {t("policies.form.captcha.ask")}
+                <select class="select select-sm w-auto" bind:value={draft.captcha} disabled={!data.tenant.captcha && draft.captcha === "off"}>
+                  {#each CAPTCHAS as [value, label] (value)}
+                    <option {value}>{label}</option>
+                  {/each}
+                </select>
+              </label>
+              {#if data.tenant.captcha}
+                <p class="hint">{t("policies.form.captcha.hint", { service: data.tenant.captcha.label })}</p>
+              {:else}
+                <p class="text-xs text-warning">{t("policies.form.captcha.none")}</p>
+              {/if}
+            </div>
+          </div>
+
+          <div class="policy-row">
             <span class="legend">{t("policies.form.risk.legend")}</span>
             <div class="policy-controls">
               <div class="flex flex-wrap items-center gap-x-5 gap-y-2">
@@ -593,6 +617,7 @@
     {#if editing === null}
       {#key data}
         <SignInRules {api} />
+        <CaptchaSettings {api} onchange={load} />
       {/key}
     {/if}
 

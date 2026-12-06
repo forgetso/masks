@@ -5,6 +5,7 @@ fr:
       title_to: "Se connecter à %{tenant}"
 
     shared:
+      captcha_broken: "La vérification qui montre que vous êtes une personne ne s'est pas chargée. Autorisez les scripts sur cette page, puis rechargez-la."
       continue: "Continuer"
       code: "Code à six chiffres"
       send_again: "Renvoyer"
@@ -270,6 +271,9 @@ fr:
       confirmation-expired: "Ce code a expiré. Demandez-en un autre."
       signup-domain-refused: "Les comptes ne peuvent pas être créés ici avec cette adresse."
       work-unsolved: "Ce navigateur n'a pas terminé la vérification qui écarte les inscriptions automatisées. Réessayez."
+      captcha-missing: "Terminez la vérification qui montre que vous êtes une personne."
+      captcha-failed: "Cette vérification n'a pas réussi. Réessayez."
+      captcha-unreachable: "La vérification qui montre que vous êtes une personne n'a pas pu joindre son service. Réessayez dans une minute."
       invitation-expired: "Cette invitation n’est plus valide. Demandez-en une autre."
       reset-expired: "Ce lien de réinitialisation n’est plus valide. Demandez-en un autre."
       no-mailer: "Ce serveur ne peut pas encore envoyer d'e-mail, donc il ne peut pas réinitialiser votre mot de passe. Demandez un lien de réinitialisation à la personne qui l'administre."

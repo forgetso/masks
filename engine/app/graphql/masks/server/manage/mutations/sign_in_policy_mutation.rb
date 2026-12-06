@@ -22,6 +22,8 @@ module Masks
                                                     description: "Checks new passwords, and each one used to sign in, against known breaches without sending the password."
           argument :proof_of_work, Integer, required: false,
                                             description: "Leading zero bits, 0 to 28, a browser finds by hashing before it signs up. Each bit doubles the work, and 0 turns the check off."
+          argument :captcha, String, required: false,
+                                     description: "When the tenant's captcha is asked for: off, signup, or always. Always asks before every sign-in and signup."
           argument :risk_step_up_at, Integer, required: false, description: "A risk score, 1 to 100, from which a sign-in is asked for a second factor. Null never asks."
           argument :risk_refuse_at, Integer, required: false, description: "A risk score, 1 to 100, from which a sign-in is refused. Null never refuses."
           argument :session_lifetime, Integer, required: false,

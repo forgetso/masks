@@ -19,6 +19,10 @@ module Masks
       APPROVAL = "approval".freeze
       CONFIRMATIONS = [ NONE, CODE, LINK, APPROVAL ].freeze
 
+      SIGNUP = "signup".freeze
+      ALWAYS = "always".freeze
+      CAPTCHAS = [ OFF, SIGNUP, ALWAYS ].freeze
+
       SHORTEST_SESSION = 5.minutes
       LONGEST_SESSION = 400.days
 
@@ -31,6 +35,7 @@ module Masks
       validates :name, presence: true
       validates :nickname, :email, :phone, inclusion: { in: PRESENCE }
       validates :confirmation, inclusion: { in: CONFIRMATIONS }
+      validates :captcha, inclusion: { in: CAPTCHAS }
       validates :password_minimum, numericality: { only_integer: true, in: Actor::MINIMUM_PASSWORD..256 }
       validates :session_lifetime, :session_idle_timeout,
                 numericality: { only_integer: true, in: SHORTEST_SESSION.to_i..LONGEST_SESSION.to_i },
@@ -119,6 +124,14 @@ module Masks
 
       def proves_work?
         signup && proof_of_work.to_i.positive?
+      end
+
+      def captcha_on?(event)
+        case captcha
+        when ALWAYS then true
+        when SIGNUP then event.to_s == SIGNUP
+        else false
+        end
       end
 
       def signup_scope_list

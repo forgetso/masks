@@ -1,6 +1,8 @@
 module Masks
   module Server
     class LoginState
+      HALT = :halt
+
       class PromptRequired < StandardError
         attr_reader :prompt
 
@@ -129,6 +131,10 @@ module Masks
         factored! :second_factor, expiry: expiry
         remember! DeviceFactor::SECOND_FACTOR if remembering?
         login.noted!(*methods, "mfa")
+      end
+
+      def halt!
+        throw HALT
       end
 
       def prompt!(name)

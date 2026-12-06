@@ -19,6 +19,7 @@ module Masks
           include Activity
           include Status
           include Directory
+          include Captchas
 
           def viewer
             context[:actor]

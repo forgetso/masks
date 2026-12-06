@@ -5,6 +5,7 @@ en:
       title_to: "Sign in to %{tenant}"
 
     shared:
+      captcha_broken: "The check that shows you are a person did not load. Allow scripts on this page, then reload it."
       continue: "Continue"
       code: "Six-digit code"
       send_again: "Send it again"
@@ -270,6 +271,9 @@ en:
       confirmation-expired: "That code expired. Send another."
       signup-domain-refused: "Accounts here cannot be made with that address."
       work-unsolved: "This browser did not finish the check that keeps out automated signups. Try again."
+      captcha-missing: "Finish the check that shows you are a person."
+      captcha-failed: "That check did not pass. Try it again."
+      captcha-unreachable: "The check that shows you are a person could not reach its service. Try again in a minute."
       invitation-expired: "That invitation is no longer valid. Ask for another."
       reset-expired: "That reset link is no longer valid. Ask for another."
       no-mailer: "This server cannot send email yet, so it cannot reset your password. Ask whoever runs it for a reset link."

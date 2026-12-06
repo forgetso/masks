@@ -26,6 +26,10 @@ es:
         email: "Códigos por correo"
         sms: "Códigos por SMS"
         trusted_device: "Aprobación desde un dispositivo de confianza"
+      captchas:
+        "off": "Nunca"
+        signup: "Al registrarse"
+        always: "En cada inicio de sesión y registro"
       confirmations:
         none: "Ninguna"
         code: "Código por correo"
@@ -87,6 +91,11 @@ es:
           legend: "Segundo factor"
           required: "Obligatorio para todos, no solo para los gestores"
           apps: "Se vuelve a pedir al iniciar sesión en un cliente si la sesión no usó uno"
+        captcha:
+          legend: "Captcha"
+          ask: "Pedir"
+          hint: "Usa %{service}. Una persona lo supera una vez por cada inicio de sesión. En cada inicio de sesión, va antes de que masks busque la cuenta."
+          none: "Aún no hay un servicio de captcha. Añade uno en Captcha, en esta página."
         risk:
           legend: "Riesgo"
           step_up: "Pedir un segundo factor con una puntuación de"

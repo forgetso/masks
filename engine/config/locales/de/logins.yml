@@ -5,6 +5,7 @@ de:
       title_to: "Bei %{tenant} anmelden"
 
     shared:
+      captcha_broken: "Die Prüfung, die zeigt, dass Sie ein Mensch sind, wurde nicht geladen. Erlauben Sie Skripte auf dieser Seite und laden Sie sie neu."
       continue: "Weiter"
       code: "Sechsstelliger Code"
       send_again: "Erneut senden"
@@ -270,6 +271,9 @@ de:
       confirmation-expired: "Dieser Code ist abgelaufen. Senden Sie einen neuen."
       signup-domain-refused: "Mit dieser Adresse können hier keine Konten erstellt werden."
       work-unsolved: "Dieser Browser hat die Prüfung gegen automatisierte Registrierungen nicht abgeschlossen. Versuchen Sie es erneut."
+      captcha-missing: "Schließen Sie die Prüfung ab, die zeigt, dass Sie ein Mensch sind."
+      captcha-failed: "Diese Prüfung war nicht erfolgreich. Versuchen Sie es erneut."
+      captcha-unreachable: "Die Prüfung, die zeigt, dass Sie ein Mensch sind, hat ihren Dienst nicht erreicht. Versuchen Sie es in einer Minute erneut."
       invitation-expired: "Diese Einladung ist nicht mehr gültig. Fordern Sie eine neue an."
       reset-expired: "Dieser Link zum Zurücksetzen ist nicht mehr gültig. Fordern Sie einen neuen an."
       no-mailer: "Dieser Server kann noch keine E-Mails senden, also kann er Ihr Passwort nicht zurücksetzen. Bitten Sie den Betreiber um einen Link zum Zurücksetzen."

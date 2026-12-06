@@ -1319,7 +1319,8 @@ CREATE TABLE public.sign_in_policies (
     risk_step_up_at integer,
     risk_refuse_at integer,
     proof_of_work integer DEFAULT 17 NOT NULL,
-    password_required boolean DEFAULT false NOT NULL
+    password_required boolean DEFAULT false NOT NULL,
+    captcha character varying DEFAULT 'off'::character varying NOT NULL
 );
 
 ALTER TABLE ONLY public.sign_in_policies FORCE ROW LEVEL SECURITY;
@@ -2013,7 +2014,10 @@ CREATE TABLE public.tenants (
     email_verification_lifetime integer DEFAULT 172800 NOT NULL,
     pinned_origin character varying,
     pkce_required boolean DEFAULT true NOT NULL,
-    signing_algorithm character varying DEFAULT 'RS256'::character varying NOT NULL
+    signing_algorithm character varying DEFAULT 'RS256'::character varying NOT NULL,
+    captcha_service character varying,
+    captcha_site_key character varying,
+    captcha_secret text
 );
 
 
@@ -5217,6 +5221,7 @@ ALTER TABLE public.tokens ENABLE ROW LEVEL SECURITY;
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261206100000'),
 ('20261206030000'),
 ('20261205110000'),
 ('20261205100000'),

@@ -27,6 +27,7 @@ module Masks
           field :dynamic_client_scopes, [ String ]
           field :suspend_after, Integer
           field :delete_after, Integer
+          field :captcha, CaptchaType, description: "The captcha sign-in and signup can ask for, or null when there is none.", method: :captcha_settings
           field :risky_networks, String, description: "Address ranges that add to a sign-in's risk score, one per line."
           field :event_retention_days, Integer, null: false, description: "Days events are kept before they are deleted."
 

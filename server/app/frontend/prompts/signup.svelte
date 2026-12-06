@@ -4,6 +4,7 @@ import Action from "../shared/Action.svelte";
 import Hint from "../shared/Hint.svelte";
 import SignupHead from "../shared/SignupHead.svelte";
 import { solve } from "../lib/work.js";
+import Captcha from "../shared/Captcha.svelte";
 
 let { login } = $props();
 
@@ -41,8 +42,14 @@ const nicknameShown = $derived(
 );
 const chosenNickname = $derived(nicknameShown ? nickname : nicknameWanted ? suggested : "");
 
+let solved = $state(false);
+let captcha = $state(null);
+
+const asking = $derived(Boolean(login.auth.captcha));
+
 const valid = $derived(
-  (!signup.token || filled(token)) &&
+  (!asking || solved) &&
+    (!signup.token || filled(token)) &&
     needs("nickname", chosenNickname) &&
     needs("email", email) &&
     needs("phone", phone) &&
@@ -70,8 +77,17 @@ async function onsubmit(event) {
 
   if (valid && !login.loading && !proving) {
     const work = await proof();
+    const answer = asking ? await captcha?.token() : null;
 
-    login.submit("signup", { token, nickname: chosenNickname, email, name, phone, ...work });
+    login.submit("signup", {
+      token,
+      nickname: chosenNickname,
+      email,
+      name,
+      phone,
+      ...work,
+      ...(answer ? { captcha: answer } : {}),
+    });
   }
 }
 </script>
@@ -151,6 +167,10 @@ async function onsubmit(event) {
         </label>
       {/if}
     </div>
+
+    {#if asking}
+      <Captcha {login} action="signup" bind:solved bind:handle={captcha} />
+    {/if}
 
     <Action
       {login}

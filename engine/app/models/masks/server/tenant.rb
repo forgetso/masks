@@ -8,6 +8,7 @@ module Masks
       end
 
       encrypts :pairwise_salt, :setup_token, key_provider: Server.tenant_key_provider
+      encrypts :captcha_secret
 
       attribute :uuid, default: -> { SecureRandom.uuid }
 
@@ -52,6 +53,7 @@ module Masks
       validates :key_rotation_days, numericality: { only_integer: true, in: 7..365 }, allow_nil: true
       validates :dynamic_registration, inclusion: { in: REGISTRATIONS }, allow_nil: true
       validates :signing_algorithm, inclusion: { in: SigningKey::ALGORITHMS }
+      validates :captcha_service, inclusion: { in: ->(_) { Captcha.services.map(&:service) } }, allow_nil: true
       validates :suspend_after, :delete_after, numericality: { only_integer: true, in: IDLE_DAYS }, allow_nil: true
       validates :event_retention_days, numericality: { only_integer: true, in: RETENTION_DAYS }, allow_nil: true
       def self.spoken(seconds)
@@ -217,6 +219,13 @@ module Masks
         pinned = self.class.pinned_pkce
 
         pinned.nil? ? super : pinned
+      end
+
+      def captcha_settings
+        klass = captcha_service && Captcha.service_for(captcha_service)
+        return nil if klass.nil?
+
+        { service: klass.service, label: klass.label, site_key: captcha_site_key.to_s, secret_held: captcha_secret.present? }
       end
 
       def pkce_pinned?

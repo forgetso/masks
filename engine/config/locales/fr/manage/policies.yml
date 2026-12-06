@@ -26,6 +26,10 @@ fr:
         email: "Codes par e-mail"
         sms: "Codes par SMS"
         trusted_device: "Approbation depuis un appareil de confiance"
+      captchas:
+        "off": "Jamais"
+        signup: "À l’inscription"
+        always: "À chaque connexion et inscription"
       confirmations:
         none: "Aucune"
         code: "Code par e-mail"
@@ -87,6 +91,11 @@ fr:
           legend: "Second facteur"
           required: "Obligatoire pour tout le monde, pas seulement les gestionnaires"
           apps: "Redemandé à la connexion à un client quand la session n’en a pas utilisé"
+        captcha:
+          legend: "Captcha"
+          ask: "Demander"
+          hint: "Utilise %{service}. Une personne le passe une fois par connexion. À chaque connexion, il vient avant que masks cherche le compte."
+          none: "Pas encore de service de captcha. Ajoutez-en un sous Captcha sur cette page."
         risk:
           legend: "Risque"
           step_up: "Demander un second facteur à partir d’un score de"

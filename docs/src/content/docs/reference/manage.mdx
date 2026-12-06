@@ -82,6 +82,7 @@ To run a query, send it to your own server's `/manage/graphql`.
 | `ldapPort` | `Int!` | The port masks serves LDAP on. |
 | `ldapTls` | `Boolean!` | Whether that port speaks LDAPS. |
 | `ldapLocalOnly` | `Boolean!` | Whether the directory answers only on the server's own machine, since it has no certificate and MASKS_LDAP_PLAINTEXT is not set. |
+| `captchaServices` | [`[CaptchaService!]!`](#captchaservice) | The captcha services masks can ask a person to pass before signing in or signing up. |
 
 ## Mutations
 
@@ -151,8 +152,8 @@ To run a query, send it to your own server's `/manage/graphql`.
 | `unblockDevices`<br />`ids: [ID!]!` | [`UnblockDevicesPayload`](#unblockdevicespayload) |  |
 | `signOutDevice`<br />`id: ID!` | [`SignOutDevicePayload`](#signoutdevicepayload) |  |
 | `updateTenant`<br />`name: String`<br />`dynamicClientScopes: [String!]`<br />`dynamicRegistration: String`<br />`signingAlgorithm: String`<br />`pkceRequired: Boolean`<br />`namedBy: String`<br />`browsersOnly: Boolean`<br />`blockedAgents: String`<br />`signInPolicy: ID`<br />`suspendAfter: Int`<br />`deleteAfter: Int`<br />`riskyNetworks: String`<br />`eventRetentionDays: Int`<br />`ldapEnabled: Boolean`<br />`ldapPasswordOnly: Boolean`<br />`accentColor: String`<br />`keyRotationDays: Int`<br />`invitationLifetime: Int`<br />`organizationInvitationLifetime: Int`<br />`passwordResetLifetime: Int`<br />`emailVerificationLifetime: Int` | [`UpdateTenantPayload`](#updatetenantpayload) |  |
-| `createSignInPolicy`<br />`name: String`<br />`signup: Boolean`<br />`nickname: String`<br />`email: String`<br />`emailVerified: Boolean`<br />`phone: String`<br />`phoneVerified: Boolean`<br />`passwordMinimum: Int`<br />`refuseCommonPasswords: Boolean`<br />`passwordRequired: Boolean`<br />`firstFactors: [String!]`<br />`secondFactors: [String!]`<br />`secondFactorRequired: Boolean`<br />`appsRequireSecondFactor: Boolean`<br />`refuseBreachedPasswords: Boolean`<br />`proofOfWork: Int`<br />`riskStepUpAt: Int`<br />`riskRefuseAt: Int`<br />`sessionLifetime: Int`<br />`sessionIdleTimeout: Int`<br />`emailDomains: [String!]`<br />`providers: [String!]`<br />`everyProvider: Boolean`<br />`confirmation: String`<br />`hidden: Boolean`<br />`signupScopes: [String!]`<br />`key: ID!` | [`CreateSignInPolicyPayload`](#createsigninpolicypayload) |  |
-| `updateSignInPolicy`<br />`name: String`<br />`signup: Boolean`<br />`nickname: String`<br />`email: String`<br />`emailVerified: Boolean`<br />`phone: String`<br />`phoneVerified: Boolean`<br />`passwordMinimum: Int`<br />`refuseCommonPasswords: Boolean`<br />`passwordRequired: Boolean`<br />`firstFactors: [String!]`<br />`secondFactors: [String!]`<br />`secondFactorRequired: Boolean`<br />`appsRequireSecondFactor: Boolean`<br />`refuseBreachedPasswords: Boolean`<br />`proofOfWork: Int`<br />`riskStepUpAt: Int`<br />`riskRefuseAt: Int`<br />`sessionLifetime: Int`<br />`sessionIdleTimeout: Int`<br />`emailDomains: [String!]`<br />`providers: [String!]`<br />`everyProvider: Boolean`<br />`confirmation: String`<br />`hidden: Boolean`<br />`signupScopes: [String!]`<br />`key: ID!` | [`UpdateSignInPolicyPayload`](#updatesigninpolicypayload) |  |
+| `createSignInPolicy`<br />`name: String`<br />`signup: Boolean`<br />`nickname: String`<br />`email: String`<br />`emailVerified: Boolean`<br />`phone: String`<br />`phoneVerified: Boolean`<br />`passwordMinimum: Int`<br />`refuseCommonPasswords: Boolean`<br />`passwordRequired: Boolean`<br />`firstFactors: [String!]`<br />`secondFactors: [String!]`<br />`secondFactorRequired: Boolean`<br />`appsRequireSecondFactor: Boolean`<br />`refuseBreachedPasswords: Boolean`<br />`proofOfWork: Int`<br />`captcha: String`<br />`riskStepUpAt: Int`<br />`riskRefuseAt: Int`<br />`sessionLifetime: Int`<br />`sessionIdleTimeout: Int`<br />`emailDomains: [String!]`<br />`providers: [String!]`<br />`everyProvider: Boolean`<br />`confirmation: String`<br />`hidden: Boolean`<br />`signupScopes: [String!]`<br />`key: ID!` | [`CreateSignInPolicyPayload`](#createsigninpolicypayload) |  |
+| `updateSignInPolicy`<br />`name: String`<br />`signup: Boolean`<br />`nickname: String`<br />`email: String`<br />`emailVerified: Boolean`<br />`phone: String`<br />`phoneVerified: Boolean`<br />`passwordMinimum: Int`<br />`refuseCommonPasswords: Boolean`<br />`passwordRequired: Boolean`<br />`firstFactors: [String!]`<br />`secondFactors: [String!]`<br />`secondFactorRequired: Boolean`<br />`appsRequireSecondFactor: Boolean`<br />`refuseBreachedPasswords: Boolean`<br />`proofOfWork: Int`<br />`captcha: String`<br />`riskStepUpAt: Int`<br />`riskRefuseAt: Int`<br />`sessionLifetime: Int`<br />`sessionIdleTimeout: Int`<br />`emailDomains: [String!]`<br />`providers: [String!]`<br />`everyProvider: Boolean`<br />`confirmation: String`<br />`hidden: Boolean`<br />`signupScopes: [String!]`<br />`key: ID!` | [`UpdateSignInPolicyPayload`](#updatesigninpolicypayload) |  |
 | `archiveSignInPolicy`<br />`key: ID!` | [`ArchiveSignInPolicyPayload`](#archivesigninpolicypayload) |  |
 | `restoreSignInPolicy`<br />`key: ID!` | [`RestoreSignInPolicyPayload`](#restoresigninpolicypayload) |  |
 | `createSender`<br />`key: ID!`<br />`service: String!`<br />`name: String!`<br />`config: JSON`<br />`primary: Boolean` | [`CreateSenderPayload`](#createsenderpayload) |  |
@@ -160,6 +161,7 @@ To run a query, send it to your own server's `/manage/graphql`.
 | `archiveSender`<br />`key: ID!` | [`ArchiveSenderPayload`](#archivesenderpayload) |  |
 | `restoreSender`<br />`key: ID!` | [`RestoreSenderPayload`](#restoresenderpayload) |  |
 | `testSender`<br />`key: ID!`<br />`to: String!` | [`TestSenderPayload`](#testsenderpayload) |  |
+| `updateCaptcha`<br />`service: String`<br />`siteKey: String`<br />`secret: String` | [`UpdateCaptchaPayload`](#updatecaptchapayload) |  |
 | `createEventStream`<br />`key: ID!`<br />`name: String!`<br />`url: String!`<br />`actions: [String!]`<br />`organization: ID` | [`CreateEventStreamPayload`](#createeventstreampayload) |  |
 | `updateEventStream`<br />`key: ID!`<br />`name: String`<br />`url: String`<br />`actions: [String!]`<br />`organization: ID` | [`UpdateEventStreamPayload`](#updateeventstreampayload) |  |
 | `updateMailTemplate`<br />`kind: ID!`<br />`subject: String`<br />`message: String` | [`UpdateMailTemplatePayload`](#updatemailtemplatepayload) | Sets the tenant's template for one kind of email. Leaving both the subject and the message blank goes back to masks' default. |
@@ -405,6 +407,25 @@ Autogenerated return type of BlockDevices.
 | --- | --- |
 | `count` | `Int!` |
 | `spared` | `Boolean!` |
+
+### Captcha
+
+| Field | Type |
+| --- | --- |
+| `service` | `String!` |
+| `label` | `String!` |
+| `siteKey` | `String!` |
+| `secretHeld` | `Boolean!` |
+
+### CaptchaService
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `service` | `ID!` |  |
+| `label` | `String!` |  |
+| `siteKeyLabel` | `String!` |  |
+| `secretLabel` | `String!` |  |
+| `signupUrl` | `String!` | Where a manager creates the site key and secret. |
 
 ### CheckDomainPayload
 
@@ -1453,6 +1474,7 @@ Autogenerated return type of SetProviderOrganization.
 | `appsRequireSecondFactor` | `Boolean!` |  |
 | `refuseBreachedPasswords` | `Boolean!` |  |
 | `proofOfWork` | `Int!` | Leading zero bits a browser finds by hashing before it signs up. 0 turns the check off. |
+| `captcha` | `String!` | When the tenant's captcha is asked for: off, signup, or always. |
 | `riskStepUpAt` | `Int` |  |
 | `riskRefuseAt` | `Int` |  |
 | `sessionLifetime` | `Int` | Seconds a session lasts after signing in, or null for 14 days. |
@@ -1543,6 +1565,7 @@ Autogenerated return type of SuspendActor.
 | `dynamicClientScopes` | `[String!]` |  |
 | `suspendAfter` | `Int` |  |
 | `deleteAfter` | `Int` |  |
+| `captcha` | [`Captcha`](#captcha) | The captcha sign-in and signup can ask for, or null when there is none. |
 | `riskyNetworks` | `String` | Address ranges that add to a sign-in's risk score, one per line. |
 | `eventRetentionDays` | `Int!` | Days events are kept before they are deleted. |
 | `invitationLifetime` | `Int!` | Seconds an invitation to an account stays valid. |
@@ -1622,6 +1645,14 @@ Autogenerated return type of UpdateActor.
 | Field | Type |
 | --- | --- |
 | `actor` | [`Actor!`](#actor) |
+
+### UpdateCaptchaPayload
+
+Autogenerated return type of UpdateCaptcha.
+
+| Field | Type |
+| --- | --- |
+| `tenant` | [`Tenant!`](#tenant) |
 
 ### UpdateClientPayload
 

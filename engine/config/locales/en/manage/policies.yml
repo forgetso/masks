@@ -26,6 +26,10 @@ en:
         email: "Email codes"
         sms: "SMS codes"
         trusted_device: "Approval from a trusted device"
+      captchas:
+        "off": "Never"
+        signup: "At signup"
+        always: "At every sign-in and signup"
       confirmations:
         none: "None"
         code: "Emailed code"
@@ -87,6 +91,11 @@ en:
           legend: "Second factor"
           required: "Required for everyone, not just managers"
           apps: "Asked again at a sign-in to a client when the session did not use one"
+        captcha:
+          legend: "Captcha"
+          ask: "Ask"
+          hint: "Uses %{service}. A person passes it once for each sign-in. At every sign-in, it comes before masks looks up the account."
+          none: "No captcha service yet. Add one under Captcha on this page."
         risk:
           legend: "Risk"
           step_up: "Ask for a second factor at a score of"
