@@ -104,6 +104,8 @@ export default defineConfig({
           { label: "Overview", slug: "build" },
           { label: "Quickstart", slug: "build/quickstart" },
           { label: "Try masks on Render", slug: "build/render" },
+          { label: "Try masks on Fly.io", slug: "build/fly" },
+          { label: "Coolify, Portainer, or Unraid", slug: "build/compose-platforms" },
           { label: "Core concepts", slug: "build/core-concepts" },
           { label: "Demo", slug: "build/demo", badge: { text: "todo", variant: "caution" } },
           { label: "Self-hosting", slug: "build/self-hosting" },
