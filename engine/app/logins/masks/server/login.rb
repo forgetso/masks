@@ -32,6 +32,7 @@ module Masks
       FIRST_FACTOR_BY = "first_factor_by".freeze
       RELAXED = "relaxed".freeze
       STEP_UP = "step_up".freeze
+      REAUTHENTICATE = "reauthenticate".freeze
       ASKED_FOR = 10.minutes
 
       def self.permitted_updates
@@ -218,9 +219,20 @@ module Masks
       end
 
       def reauthenticating?
+        return true if asked_to_reauthenticate?
         return false unless request&.reauthenticate?
 
         authenticated_at.nil? || authenticated_at < request.created_at
+      end
+
+      def reauthenticate!(now = Time.current)
+        store[REAUTHENTICATE] = { "until" => (now + ASKED_FOR).to_i, "since" => now.to_f }
+      end
+
+      def asked_to_reauthenticate?
+        return false unless asked?(REAUTHENTICATE)
+
+        authenticated_at.nil? || authenticated_at < Time.zone.at(store[REAUTHENTICATE]["since"].to_f)
       end
 
       def stale?

@@ -47,8 +47,36 @@ module Masks
           assert_redirected_to login_path(return_to: "#{root_path}#delete")
           within do
             assert Actor.exists?(@actor.id)
-            assert_empty Session.live.where(actor_id: @actor.id).to_a
+            assert_equal 1, Session.live.where(actor_id: @actor.id).count
           end
+        end
+      end
+
+      test "signing in again keeps the session and comes back to the account page" do
+        sign_in_as(@actor)
+        held = within { Session.live.where(actor_id: @actor.id).sole }
+
+        travel 16.minutes do
+          delete "/account", params: { confirm: "leaving" }
+          assert_redirected_to login_path(return_to: "#{root_path}#delete")
+
+          get login_path(return_to: "#{root_path}#delete")
+          assert_response :success
+
+          post "/login", params: {}, as: :json
+          assert_equal "first-factor", JSON.parse(response.body)["prompt"]
+
+          post "/login", params: { event: "password", password: "password" }, as: :json
+          assert_equal "#{root_path}#delete", JSON.parse(response.body)["redirectTo"]
+
+          within do
+            assert_equal [ held.id ], Session.live.where(actor_id: @actor.id).ids
+            assert Session.find(held.id).fresh?
+            assert Actor.exists?(@actor.id)
+          end
+
+          delete "/account", params: { confirm: "leaving" }
+          within { assert_not Actor.exists?(@actor.id) }
         end
       end
 

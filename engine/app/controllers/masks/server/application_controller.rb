@@ -190,7 +190,8 @@ module Masks
         def reauthenticated!(anchor, notice)
           return true if current_session.fresh?
 
-          sign_out
+          Login.new(store: login_store, session: current_session, device: current_device).reauthenticate!
+          keep_login
           redirect_to login_path(return_to: root_path(anchor: anchor)), notice: notice
           false
         end

@@ -41,7 +41,8 @@ module Masks
             session[LOGIN] = @login_secret
           else
             @pending_login = PendingLogin.open!(@login_store)
-            session[LOGIN] = @pending_login.secret
+            @login_secret = @pending_login.secret
+            session[LOGIN] = @login_secret
           end
         end
     end
