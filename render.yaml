@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: masks
+    runtime: image
+    image:
+      url: ghcr.io/masksrb/masks:latest
+    healthCheckPath: /up
+    disk:
+      name: masks
+      mountPath: /rails/storage
+      sizeGB: 1

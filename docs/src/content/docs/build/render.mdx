@@ -1,0 +1,68 @@
+---
+title: Try masks on Render
+description: Run masks on Render with one click, with a disk that keeps its database and its master key.
+---
+
+[Render](https://render.com) runs the masks container for you. One click makes a web service from
+the image, with a disk that keeps the database, the master key, and every upload.
+
+<a href="https://render.com/deploy?repo=https://github.com/masksrb/masks"><img src="https://render.com/images/deploy-to-render-button.svg" alt="Deploy to Render" /></a>
+
+## What the button makes
+
+The button reads `render.yaml` from the repository:
+
+```yaml
+services:
+  - type: web
+    name: masks
+    runtime: image
+    image:
+      url: ghcr.io/masksrb/masks:latest
+    healthCheckPath: /up
+    disk:
+      name: masks
+      mountPath: /rails/storage
+      sizeGB: 1
+```
+
+- One web service that pulls `ghcr.io/masksrb/masks:latest`, the newest release, on Render's
+  smallest instance.
+- A 1 GB disk at `/rails/storage`. The container runs its own Postgres there, and writes its
+  master key there the first time it starts. See
+  [encryption and secrets](/build/self-hosting/#encryption-and-secrets).
+- A health check on `/up`, so Render only sends traffic to a server that answers.
+
+A disk needs a paid instance, so the free plan does not run masks. Render bills the smallest
+instance and the disk by the hour, and you can delete both when you are done.
+
+## Steps
+
+1. Click the button and sign in to Render.
+2. Give the blueprint a name and apply it. Render pulls the image and starts it. The first start
+   takes a minute while Postgres is created.
+3. Open the service's **Logs** and copy the setup token. It is on a line like this:
+
+   ```
+   masks: masks is not set up. Its setup token is 7Hq2…
+   ```
+
+4. Open the service's address, such as `https://masks-abcd.onrender.com`, enter the token, and
+   follow the **Set up** screen. See [setting a tenant up](/build/core-concepts/#setting-a-tenant-up).
+
+masks keeps the address the **Set up** screen was opened at, and answers only there. Open the
+service at its `onrender.com` address and nowhere else until setup is done.
+
+## After
+
+- **Your own name.** Add a custom domain to the service in Render, then set
+  `MASKS_PUBLIC_ORIGIN_TEMPLATE` to `https://` and that name in the service's environment. See
+  [the public address](/build/self-hosting/#the-public-address).
+- **Updates.** The service runs `:latest`, which moves on each release. Choose **Manual Deploy**
+  in Render to pull it, after reading
+  [CHANGELOG.md](https://github.com/masksrb/masks/blob/main/server/CHANGELOG.md). Pin a version
+  in `render.yaml` instead if you would rather choose when to move. See
+  [image tags](/build/self-hosting/#image-tags).
+- **Backups.** The disk is the only copy of the database and the master key. Render snapshots
+  disks daily, and [back up](/build/self-hosting/#back-up) says how to take your own dump.
+- **Connect your apps.** Continue with [the quickstart](/build/quickstart/#connect-an-app).
