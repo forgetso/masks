@@ -53,12 +53,8 @@ See [the public address](#the-public-address).
 
 ## What it runs
 
-The image runs Puma, the web server, in front of Rails, on port 3000. It needs one Postgres server,
-which holds three databases named from `POSTGRES_DATABASE`:
-
-- the primary
-- a cache
-- a job queue
+The image runs Puma, the web server, in front of Rails, on port 3000. It needs one Postgres
+database, named by `POSTGRES_DATABASE`, which holds the accounts, the cache, and the job queue.
 
 When `POSTGRES_HOST` is unset, the image runs Postgres 17 inside the container. It listens only on a
 socket inside the container, and its files are in `/rails/storage/postgres`. When the server stops,
@@ -138,6 +134,9 @@ volumes:
   Use `POSTGRES_ADMIN_USER` for another role that can create roles.
 - To create the roles yourself, leave `POSTGRES_ADMIN_PASSWORD` unset and set `POSTGRES_USER`,
   `POSTGRES_PASSWORD`, `MASKS_MIGRATION_USER`, and `MASKS_MIGRATION_PASSWORD`.
+- masks creates the database named by `POSTGRES_DATABASE` when the admin role can create
+  databases. On a hosted Postgres whose admin role cannot, make the database first and name it. The
+  entrypoint then grants the migration role the database and its `public` schema.
 - The `logging` options cap the masks container's log, so a repeating fault cannot fill the disk.
 - Every variable the server reads is in [ENV vars](/reference/environment/).
 
@@ -222,7 +221,7 @@ So masks connects as two roles.
 
 | Role          | Variable               | Holds                                                                                    |
 | ------------- | ---------------------- | ---------------------------------------------------------------------------------------- |
-| `masks_owner` | `MASKS_MIGRATION_USER` | The databases and every table in them. `CREATEDB`, and nothing else.                     |
+| `masks_owner` | `MASKS_MIGRATION_USER` | Every table, and the database when masks made it. `CREATEDB` when the admin role has it.  |
 | `masks`       | `POSTGRES_USER`        | `SELECT`, `INSERT`, `UPDATE`, and `DELETE` on the tables, and the sequences behind them. |
 
 On every boot, the image's entrypoint:
@@ -373,9 +372,8 @@ console and its API. Scrapes of `/metrics` and `/up` are not counted.
 
 Back up the primary database and the master key together.
 
-- The primary holds every tenant's accounts, clients, signing keys, and activity.
-- The cache and queue databases hold rate limits, replay records, and pending jobs. They can be
-  recreated empty.
+- The database holds every tenant's accounts, clients, signing keys, and activity, and beside them
+  the cache and the job queue, which can be emptied without loss.
 
 ### Back up
 
@@ -420,7 +418,7 @@ docker exec -i masks pg_restore --host=/rails/tmp/postgres --dbname=masks_produc
 docker restart masks
 ```
 
-Its first boot creates the cache and queue databases and grants the serving role what it needs.
+Its first boot grants the serving role what it needs.
 Everyone keeps their passkeys and second factors. Sessions that were live at the time of the dump
 work again.
 

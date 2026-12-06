@@ -3,14 +3,7 @@ module Masks
     require "test_helper"
 
     class PruneQueueJobTest < ActiveSupport::TestCase
-      def self.queue_connected
-        @queue_connected ||= SolidQueue::Record.connects_to(database: { writing: :queue, reading: :queue }) || true
-      end
-
-      setup do
-        self.class.queue_connected
-        clear_queue
-      end
+      setup { clear_queue }
 
       teardown { clear_queue }
 
