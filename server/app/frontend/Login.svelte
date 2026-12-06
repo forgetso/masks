@@ -70,7 +70,6 @@ $effect.pre(() => {
 
 $effect(() => {
   const surface = login.auth.surface ?? "challenge";
-  const paired = login.prompt === "settled" && Boolean(login.client?.name);
   const column = document.querySelector(".auth-col");
 
   if (!column) return;
@@ -78,10 +77,6 @@ $effect(() => {
   for (const name of ["challenge", "grant"]) {
     column.classList.toggle(`surface-${name}`, name === surface);
   }
-
-  document
-    .querySelector(".auth-id")
-    ?.toggleAttribute("hidden", surface !== "challenge" || paired);
 });
 
 $effect(() => {

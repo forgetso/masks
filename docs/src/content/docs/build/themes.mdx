@@ -17,8 +17,10 @@ in `/manage`, under **Settings**, then **General**, then **Branding**.
 
 - The logo replaces the tenant's initial at the top of the sign-in, consent, and account pages. It
   can be an image up to 4 megabytes. masks stores it at 256 pixels square.
-- The **Accent color** tints the buttons and headings on those pages. It sets `--signal` and
-  `--brass`, and sets `--signal-ink` to black or white, whichever reads better on it.
+- The **Accent color** colors the page behind the sheet, the primary button, links, and headings on
+  those pages. It sets `--signal` and `--brass`, and sets `--signal-ink` to black or white,
+  whichever reads better on it. The page behind the sheet follows `--signal` in light mode. In dark
+  mode it is a dark tint of it.
 
 A theme loads after both, and can override them.
 
@@ -45,8 +47,10 @@ it applies.
 
    ```css
    .auth-page {
+     --field: #1f5fbf;
+     --field-ink: #ffffff;
      --ground: #f4f7fb;
-     --surface: #eaf0f7;
+     --surface: #ffffff;
      --line: #d3dce7;
      --ink: #14202e;
      --signal: #1f5fbf;
@@ -55,6 +59,8 @@ it applies.
 
    @media (prefers-color-scheme: dark) {
      .auth-page {
+       --field: #121a26;
+       --field-ink: #e6edf5;
        --ground: #151c26;
        --surface: #1d2632;
        --line: #2e3a49;
@@ -89,22 +95,23 @@ that masks uses across the pages.
 
 | Property                       |                                                                                                                  |
 | ------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
-| `--ground`                     | The page background.                                                                                             |
-| `--surface`                    | Panels, cards, and fields that sit on the ground.                                                                |
+| `--field`                      | The page behind the sheet. It follows `--signal` unless a theme sets it.                                         |
+| `--field-ink`                  | The tenant's name on the field.                                                                                  |
+| `--seal`, `--seal-ink`         | The tenant's mark on the field, and the initial on it.                                                           |
+| `--surface`                    | The sheet, and the fields on it.                                                                                 |
+| `--ground`                     | Panels and cards that sit on the sheet.                                                                          |
 | `--line`                       | Borders and dividers.                                                                                            |
 | `--line-firm`                  | Borders of fields and of hovered or focused controls.                                                            |
 | `--ink`                        | Body text.                                                                                                       |
 | `--ink-soft`                   | Secondary text, hints, and labels.                                                                               |
-| `--brass`                      | Structural rules, the edge of the tenant's mark, eyebrows, status labels, and the name beside an avatar.         |
-| `--brass-lit`                  | Focus rings and the border of a focused field.                                                                   |
+| `--brass`                      | Section headings and status labels on the account page.                                                          |
+| `--focus`, `--ring`            | The border and the halo of a focused field. Both follow `--signal` unless a theme sets them.                     |
 | `--signal`                     | The primary button, links, and selected controls.                                                                |
 | `--signal-ink`                 | Text on a solid `--signal` fill.                                                                                 |
 | `--bad`, `--bad-field`         | Error text and the background behind it.                                                                         |
 | `--warn`, `--warn-field`       | Warning text and the background behind it.                                                                       |
 | `--info`, `--info-field`       | Informational text and the background behind it.                                                                 |
 | `--glow`                       | The background of pills and plain notes.                                                                         |
-| `--window`                     | A blurred image behind the top right of the page. `url("/masks-public/icon.svg")` by default. `none` removes it. |
-| `--window-strength`            | The opacity of that image, from `0` to `1`.                                                                      |
 | `--pane`                       | The see-through fill of panels. Panels blur what is behind them.                                                 |
 | `--pane-rim`                   | The border of panels.                                                                                            |
 | `--pane-shine`, `--pane-sheen` | The highlight along a panel's top edge, and the gradient across its face.                                        |

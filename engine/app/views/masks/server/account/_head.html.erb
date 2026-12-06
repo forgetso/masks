@@ -1,11 +1,4 @@
 <div class="plaque">
-  <div class="plaque-top">
-    <% if Masks::Server::Current.tenant&.name.present? %>
-      <%= tenant_mark(Masks::Server::Current.tenant) %>
-      <span class="auth-tenant"><%= Masks::Server::Current.tenant.name %></span>
-    <% end %>
-  </div>
-
   <h1 class="plaque-title"><%= account_text("title") %></h1>
 
   <% if flashed? %>

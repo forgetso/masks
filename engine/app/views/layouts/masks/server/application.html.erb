@@ -23,17 +23,19 @@
 
   <body class="auth-page">
     <main class="auth-col surface-<%= surface %>">
-      <% if surface == "challenge" && Masks::Server::Current.tenant&.name.present? %>
+      <% if Masks::Server::Current.tenant&.name.present? %>
         <div class="auth-id">
           <%= tenant_mark(Masks::Server::Current.tenant) %>
           <span class="auth-tenant"><%= Masks::Server::Current.tenant.name %></span>
         </div>
       <% end %>
 
-      <div class="flow">
-        <%= render "masks/server/application/flashes" unless surface == "place" %>
+      <div class="auth-sheet">
+        <div class="flow">
+          <%= render "masks/server/application/flashes" unless surface == "place" %>
 
-        <%= yield %>
+          <%= yield %>
+        </div>
       </div>
     </main>
   </body>

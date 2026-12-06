@@ -23,8 +23,14 @@
       <p class="empty"><%= t(".no_access") %></p>
     <% else %>
       <ul class="plain-list">
-        <% all.each do |_, description| %>
-          <li><%= description %></li>
+        <% all.each do |scope, description| %>
+          <li>
+            <% if description == scope %>
+              <span class="chip-key"><%= scope %></span>
+            <% else %>
+              <%= description %>
+            <% end %>
+          </li>
         <% end %>
       </ul>
     <% end %>

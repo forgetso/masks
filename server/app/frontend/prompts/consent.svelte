@@ -38,7 +38,13 @@ const links = $derived(
     {#if all.length}
       <ul class="plain-list">
         {#each all as [scope, description] (scope)}
-          <li>{description}</li>
+          <li>
+            {#if description === scope}
+              <span class="chip-key">{scope}</span>
+            {:else}
+              {description}
+            {/if}
+          </li>
         {/each}
       </ul>
     {:else}
