@@ -1,0 +1,79 @@
+---
+title: Run masks on Coolify, Portainer, or Unraid
+description: One Compose file runs masks on the platforms that take a pasted compose.yml.
+---
+
+Coolify, Portainer, and Unraid each take a Compose file and run it for you. This one runs masks
+with a volume that keeps the database, the master key, and every upload.
+
+```yaml
+services:
+  masks:
+    image: ghcr.io/masksrb/masks:latest
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    volumes:
+      - masks:/rails/storage
+
+volumes:
+  masks:
+```
+
+- `ghcr.io/masksrb/masks:latest` is the newest release. Pin a version, such as `:0.16.0`, to
+  choose when to move yourself. See [image tags](/build/self-hosting/#image-tags).
+- The container runs its own Postgres in the `masks` volume, and writes its master key there the
+  first time it starts. See [encryption and secrets](/build/self-hosting/#encryption-and-secrets).
+- The image reports its health on `/up`, and the platform shows it.
+
+After the container starts, the setup token is in its logs, on a line like this:
+
+```
+masks: masks is not set up. Its setup token is 7Hq2…
+```
+
+Open masks, enter the token, and follow the **Set up** screen. See
+[setting a tenant up](/build/core-concepts/#setting-a-tenant-up). masks keeps the address the
+screen was opened at, and answers only there, so open it at the address you will keep using. To
+move it later, set `MASKS_PUBLIC_ORIGIN_TEMPLATE`. See
+[the public address](/build/self-hosting/#the-public-address).
+
+## Coolify
+
+Coolify puts its own proxy and certificate in front of the container, so leave the `ports` lines
+out.
+
+1. Choose **+ New**, then **Docker Compose Empty**.
+2. Paste the file without the `ports` lines into **Docker Compose file**, and choose **Save**.
+3. Under **Domains**, choose **Add domain**, pick the `masks` service, and enter your name with
+   `:3000` at the end, such as `https://auth.example.com:3000`. The `:3000` tells the proxy which
+   port the container listens on. People reach it at `https://auth.example.com`.
+4. Choose **Deploy**. The setup token is in **Runtime Logs** once the service runs.
+
+## Portainer
+
+1. Choose **Stacks**, then **Add stack**, and name it `masks`.
+2. Choose **Web editor**, paste the file, and choose **Deploy the stack**.
+3. Open the `masks` container from the stack and choose **Logs** for the setup token.
+4. Open `http://<your-host>:3000`. For other computers, put a web server that serves HTTPS in
+   front of port 3000. See [for other computers](/use/run-masks/#for-other-computers).
+
+## Unraid
+
+Unraid runs Compose files through the Compose Manager Plus plugin from Community Applications,
+which adds a Compose section to the **Docker** page.
+
+1. Install Compose Manager Plus from **Apps**.
+2. On the **Docker** page, add a stack named `masks`, paste the file as its Compose file, and save.
+3. Bring the stack up. The setup token is in the container's log, from the container's icon on the
+   **Docker** page.
+4. Open `http://<your-server>:3000`. For other computers, put a web server that serves HTTPS in
+   front of port 3000. See [for other computers](/use/run-masks/#for-other-computers).
+
+## After
+
+- **Updates.** Pull the image again and recreate the container, the way the platform updates any
+  stack, after reading [CHANGELOG.md](https://github.com/masksrb/masks/blob/main/server/CHANGELOG.md).
+- **Backups.** The volume is the only copy of the database and the master key. Back the volume up
+  with the rest of the host, and [back up](/build/self-hosting/#back-up) says how to take a dump.
+- **Connect your apps.** Continue with [the quickstart](/build/quickstart/#connect-an-app).
