@@ -416,16 +416,6 @@ module Masks
         accent_color if accent_color.to_s.match?(ACCENT)
       end
 
-      def accent_ink
-        return nil if accent.nil?
-
-        red, green, blue = accent_color.delete("#").scan(/../).map { |pair| pair.to_i(16) / 255.0 }
-        light = [ red, green, blue ].map { |part| part <= 0.03928 ? part / 12.92 : ((part + 0.055) / 1.055)**2.4 }
-        luminance = (0.2126 * light[0]) + (0.7152 * light[1]) + (0.0722 * light[2])
-
-        luminance > 0.179 ? "#000000" : "#ffffff"
-      end
-
       private
 
         def keyed(&) = TenantKeyProvider.keyed(self, &)

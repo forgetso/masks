@@ -242,7 +242,7 @@
           <label class="flex items-center gap-2 text-sm">
             <input
               type="color"
-              value={data.tenant.accentColor ?? "#b3380f"}
+              value={data.tenant.accentColor ?? "#0e7074"}
               onchange={(event) => update({ accentColor: event.currentTarget.value }, t("settings.branding.color_updated"))}
             />
             {t("settings.branding.accent")}

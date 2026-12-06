@@ -22,8 +22,9 @@ module Masks
         get "/login"
 
         assert_match %(class="auth-mark auth-mark-logo"), response.body
-        assert_match(/\.auth-page \{\s*--signal: #ffdd00;/, response.body, "the accent outranks the page's own --signal")
-        assert_match "--signal-ink: #000000", response.body, "a light color gets dark text"
+        assert_match "--field: #ffdd00;", response.body, "the page behind the sheet is the tenant's own color"
+        assert_match "--field-ink: #000000;", response.body, "a light color gets dark text"
+        assert_match "--signal: #806e00;", response.body, "yellow text is darkened until it reads on the light page"
 
         get "/logo", params: { v: @tenant.reload.logo_digest, size: 64 }
 
@@ -35,7 +36,8 @@ module Masks
       test "a dark color gets light text, and no color leaves masks' own" do
         within { @tenant.update!(accent_color: "#112244") }
         get "/login"
-        assert_match "--signal-ink: #ffffff", response.body
+        assert_match "--field-ink: #ffffff;", response.body
+        assert_match "--signal: #879ec9;", response.body, "navy text is lightened until it reads on the dark page"
 
         within { @tenant.update!(accent_color: "") }
         get "/login"

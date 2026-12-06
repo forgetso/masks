@@ -8,18 +8,33 @@ module Masks
       end
 
       def tenant_accent(tenant)
-        accent = tenant&.accent
-        return if accent.nil?
+        return if tenant&.accent.nil?
+
+        accent = Accent.new(tenant.accent)
 
         tag.style(<<~CSS.html_safe)
-          .auth-page {
-            --signal: #{accent};
-            --signal-ink: #{tenant.accent_ink};
-            --brass: #{accent};
-            --ring: color-mix(in oklab, #{accent} 30%, transparent);
+          @media not all and (prefers-color-scheme: dark) {
+            .auth-page {
+              --field: #{accent.color};
+              --field-ink: #{accent.ink};
+              --signal: #{accent.light};
+              --signal-ink: #{Accent.ink(accent.light)};
+              --brass: #{accent.light};
+              --brass-lit: #{accent.light};
+            }
+          }
+
+          @media (prefers-color-scheme: dark) {
+            .auth-page {
+              --signal: #{accent.dark};
+              --signal-ink: #{Accent.ink(accent.dark)};
+              --brass: #{accent.dark};
+              --brass-lit: #{accent.dark};
+            }
           }
         CSS
       end
+
       def vite_manifest
         Server.engine? ? Server.vite_ruby.manifest : super
       end
