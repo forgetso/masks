@@ -1,0 +1,47 @@
+spec:
+  name: masks
+  region: ams
+  services:
+    - name: masks
+      image:
+        registry_type: GHCR
+        registry: masksrb
+        repository: masks
+        tag: latest
+      instance_count: 1
+      instance_size_slug: apps-s-1vcpu-1gb
+      http_port: 3000
+      health_check:
+        http_path: /up
+        initial_delay_seconds: 60
+      envs:
+        - key: MASKS_MASTER_KEY
+          scope: RUN_TIME
+          type: SECRET
+          value: ""
+        - key: MASKS_PUBLIC_ORIGIN_TEMPLATE
+          scope: RUN_TIME
+          value: ${APP_URL}
+        - key: POSTGRES_HOST
+          scope: RUN_TIME
+          value: ${db.HOSTNAME}
+        - key: POSTGRES_PORT
+          scope: RUN_TIME
+          value: ${db.PORT}
+        - key: POSTGRES_DATABASE
+          scope: RUN_TIME
+          value: ${db.DATABASE}
+        - key: POSTGRES_ADMIN_USER
+          scope: RUN_TIME
+          value: ${db.USERNAME}
+        - key: POSTGRES_ADMIN_PASSWORD
+          scope: RUN_TIME
+          type: SECRET
+          value: ${db.PASSWORD}
+        - key: PGSSLMODE
+          scope: RUN_TIME
+          value: require
+  databases:
+    - name: db
+      engine: PG
+      version: "17"

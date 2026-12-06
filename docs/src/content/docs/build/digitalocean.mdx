@@ -1,0 +1,120 @@
+---
+title: Try masks on DigitalOcean
+description: Deploy masks to DigitalOcean App Platform with one click, with a database the platform runs for it.
+---
+
+[DigitalOcean App Platform](https://www.digitalocean.com/products/app-platform) runs the masks
+container and a Postgres database beside it. One click makes both from the template in the
+repository.
+
+<a href="https://cloud.digitalocean.com/apps/new?repo=https://github.com/masksrb/masks/tree/main"><img src="https://www.deploytodo.com/do-btn-blue.svg" alt="Deploy to DigitalOcean" /></a>
+
+## What the button makes
+
+The button reads `.do/deploy.template.yaml` from the repository:
+
+```yaml
+spec:
+  name: masks
+  region: ams
+  services:
+    - name: masks
+      image:
+        registry_type: GHCR
+        registry: masksrb
+        repository: masks
+        tag: latest
+      instance_count: 1
+      instance_size_slug: apps-s-1vcpu-1gb
+      http_port: 3000
+      health_check:
+        http_path: /up
+        initial_delay_seconds: 60
+      envs:
+        - key: MASKS_MASTER_KEY
+          scope: RUN_TIME
+          type: SECRET
+          value: ""
+        - key: MASKS_PUBLIC_ORIGIN_TEMPLATE
+          scope: RUN_TIME
+          value: ${APP_URL}
+        - key: POSTGRES_HOST
+          scope: RUN_TIME
+          value: ${db.HOSTNAME}
+        - key: POSTGRES_PORT
+          scope: RUN_TIME
+          value: ${db.PORT}
+        - key: POSTGRES_DATABASE
+          scope: RUN_TIME
+          value: ${db.DATABASE}
+        - key: POSTGRES_ADMIN_USER
+          scope: RUN_TIME
+          value: ${db.USERNAME}
+        - key: POSTGRES_ADMIN_PASSWORD
+          scope: RUN_TIME
+          type: SECRET
+          value: ${db.PASSWORD}
+        - key: PGSSLMODE
+          scope: RUN_TIME
+          value: require
+  databases:
+    - name: db
+      engine: PG
+      version: "17"
+```
+
+- One service that pulls `ghcr.io/masksrb/masks:latest`, the newest release, on a 1 GB instance.
+- A development database, the small Postgres App Platform runs inside the app. The platform fills
+  the `${db.…}` values in with its address and its user. masks uses that user to create the two
+  roles it connects as, and keeps the accounts, the cache, and the job queue in the one database
+  the platform made. See [database roles](/build/self-hosting/#database-roles).
+- `PGSSLMODE=require`, because the platform's Postgres accepts TLS connections only. The Postgres
+  client library reads it on its own.
+- `MASKS_PUBLIC_ORIGIN_TEMPLATE` set to the app's address, so masks answers there from its first
+  start. See [the public address](/build/self-hosting/#the-public-address).
+- A health check on `/up`, after a minute for the first start.
+
+App Platform has no disks, so the container cannot keep a master key between deploys. The template
+asks you for one instead. Uploads such as avatars live in the container and are lost on each
+deploy. The database is not.
+
+DigitalOcean bills the instance and the development database by the hour. You can destroy the app
+when you are done.
+
+## Steps
+
+1. Make a master key. Any 32 random bytes in hex work:
+
+   ```sh
+   openssl rand -hex 32
+   ```
+
+   Keep it somewhere safe. See [encryption and secrets](/build/self-hosting/#encryption-and-secrets).
+
+2. Click the button above. App Platform shows the app it will make. Paste the key into
+   `MASKS_MASTER_KEY`, and pick a region near the people who will sign in.
+3. Create the app. The first deploy takes a few minutes while the database is created and masks
+   sets its schema up.
+4. Copy the setup token from the **Runtime Logs** tab. It is on a line like this:
+
+   ```
+   masks: masks is not set up. Its setup token is 7Hq2…
+   ```
+
+5. Open the app's address, such as `https://masks-abc12.ondigitalocean.app`, enter the token, and
+   follow the **Set up** screen. See [setting a tenant up](/build/core-concepts/#setting-a-tenant-up).
+
+## After
+
+- **Your own name.** Add a domain to the app in its settings, point your DNS at it, then change
+  `MASKS_PUBLIC_ORIGIN_TEMPLATE` to `https://` and that name.
+- **A database that stays.** A development database is for trying things out. For an instance you
+  keep, make a managed Postgres cluster, attach it to the app, and set the same `POSTGRES_` values
+  from it. Backups and restores work as [back up](/build/self-hosting/#back-up) says, from any
+  computer that reaches the cluster.
+- **Updates.** The app runs `:latest`, which moves on each release. Deploy again from the app's
+  page to pull it, after reading
+  [CHANGELOG.md](https://github.com/masksrb/masks/blob/main/server/CHANGELOG.md). Pin a version in
+  the app's image settings to choose when to move yourself. See
+  [image tags](/build/self-hosting/#image-tags).
+- **Connect your apps.** Continue with [the quickstart](/build/quickstart/#connect-an-app).
