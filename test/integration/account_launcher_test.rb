@@ -37,6 +37,16 @@ module Masks
         assert_empty tiles
       end
 
+      test "the manage console is reached through its own button, never a tile" do
+        owner = create_actor(@tenant, nickname: "owner", scopes: Scopes::MANAGE)
+        sign_in_as(owner)
+        get "/manage"
+        assert_response :success
+
+        assert_empty tiles
+        assert_match "Manage this server", response.body
+      end
+
       test "a SAML app that starts its own sign-in opens through masks" do
         client = create_client(name: "Files", protocol: SamlIdentity::PROTOCOL, approved_at: Time.current,
                                saml_entity_id: "https://files.example.com/saml", saml_idp_initiated: true,

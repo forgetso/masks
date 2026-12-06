@@ -37,9 +37,10 @@ module Masks
         end.sort_by { |app| app.name.to_s.downcase }
       end
 
-      def self.launchable(actor)
+      def self.launchable(actor, issuer)
         Client.active.approved.includes(:logo)
               .where("clients.client_uri IS NOT NULL OR clients.saml_idp_initiated")
+              .where.not("clients.resources @> ?", [ issuer.manage_resource ].to_json)
               .order(:name).select { |client| client.admits?(actor) }
       end
 

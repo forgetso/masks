@@ -12,7 +12,7 @@ module Masks
         @app_passwords = AppPassword.live.where(actor: @actor).includes(:client).newest_first.to_a
         @app_password_clients = AppPassword.offered(@actor)
         @app_password = flash[:app_password]
-        @launchable = Apps.launchable(@actor)
+        @launchable = Apps.launchable(@actor, issuer)
         @invitations = @actor.memberships.outstanding.joins(:organization).merge(Organization.active)
                              .includes(:organization, :invited_by).order("organizations.name").to_a
         @memberships = @actor.memberships.live.to_a
