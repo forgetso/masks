@@ -51,6 +51,7 @@ fr:
           title: "Courriel"
           none: "Aucun service de courriel n'est configuré."
           answers: "Le serveur de courriel répond."
+          api: "Les courriels partent par l'API de %{service}. Envoyez un test pour le vérifier."
           silent: "Le serveur de courriel n'a pas répondu : %{error}."
           advice: "Vérifiez le serveur, le port et le réglage TLS sur la page Messages, et que le serveur accepte les connexions d'ici."
         origin:

@@ -51,6 +51,7 @@ de:
           title: "E-Mail"
           none: "Kein E-Mail-Dienst ist eingerichtet."
           answers: "Der Mailserver antwortet."
+          api: "E-Mails werden über die API von %{service} gesendet. Senden Sie eine Test-E-Mail, um das zu prüfen."
           silent: "Der Mailserver hat nicht geantwortet: %{error}."
           advice: "Prüfen Sie Server, Port und TLS-Einstellung auf der Seite Nachrichten, und ob der Server Verbindungen von hier zulässt."
         origin:

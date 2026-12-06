@@ -16,30 +16,9 @@ module Masks
       end
 
       test "a preset asks only for what its provider does not fix" do
-        assert_equal %w[from port password], Senders::Resend.fields.map(&:key)
+        assert_equal %w[from port password], Senders::SendGrid.fields.map(&:key)
         assert_equal %w[from username password], Senders::Gmail.fields.map(&:key)
         assert_includes Senders::Smtp.fields.map(&:key), "address"
-      end
-
-      test "resend sends as resend with the API key over STARTTLS" do
-        settings = settings_of(preset!(Senders::Resend, password: "re_key"))
-
-        assert_equal "smtp.resend.com", settings[:tls_hostname]
-        assert_equal 587, settings[:port]
-        assert_equal "resend", settings[:user_name]
-        assert_equal "re_key", settings[:password]
-        assert_equal :plain, settings[:authentication]
-        assert settings[:enable_starttls]
-        refute settings[:tls]
-      end
-
-      test "postmark sends its server token as both the username and the password" do
-        settings = settings_of(preset!(Senders::Postmark, password: "pm-token", port: 2525))
-
-        assert_equal "smtp.postmarkapp.com", settings[:tls_hostname]
-        assert_equal 2525, settings[:port]
-        assert_equal "pm-token", settings[:user_name]
-        assert_equal "pm-token", settings[:password]
       end
 
       test "mailgun picks its server by region" do

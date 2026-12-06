@@ -51,6 +51,7 @@ es:
           title: "Correo"
           none: "No hay ningún servicio de correo configurado."
           answers: "El servidor de correo responde."
+          api: "El correo sale a través de la API de %{service}. Envía una prueba para comprobarlo."
           silent: "El servidor de correo no respondió: %{error}."
           advice: "Revisa el servidor, el puerto y el ajuste TLS en la página Mensajes, y que el servidor permita conexiones desde aquí."
         origin:

@@ -24,8 +24,9 @@ The **Service** list has Resend, Postmark, SendGrid, Mailgun, Brevo, Amazon SES,
   key or SMTP password. The DNS records keep your emails out of spam folders.
 - **Gmail.** Sends from your Gmail address with an app password, up to about 500 emails a day. It
   needs no domain of your own.
-- **A blocked port.** Some hosts block port 587. Each provider's **Port** says which other port it
-  takes, such as 2525.
+- **A blocked port.** Some hosts block the ports mail servers use. Resend and Postmark send
+  through their APIs over HTTPS, so a blocked port does not stop them. For the others, each
+  **Port** says which other port the provider takes, such as 2525.
 
 The same page is under **Settings**, then **Messages**, then **Sending**.
 

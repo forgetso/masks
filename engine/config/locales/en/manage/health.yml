@@ -51,6 +51,7 @@ en:
           title: "Mail"
           none: "No mail service is set up."
           answers: "The mail server answers."
+          api: "Mail goes out through the %{service} API. Send a test to check it."
           silent: "The mail server did not answer: %{error}."
           advice: "Check the server, port, and TLS setting on the Messages page, and that the server allows this one to connect."
         origin:

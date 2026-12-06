@@ -142,6 +142,9 @@ module Masks
       end
 
       def mail_result
+        sender = Sender.primary(Sender::MAIL)
+        return ok("mail", "api", service: sender.class.label) if sender.is_a?(Senders::MailApi)
+
         settings = smtp_settings
 
         return ok("mail", "none") if settings.nil?
