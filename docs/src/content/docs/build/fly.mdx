@@ -1,0 +1,94 @@
+---
+title: Try masks on Fly.io
+description: Launch masks on Fly.io from the repository, on one machine with a volume that keeps its database and its master key.
+---
+
+[Fly.io](https://fly.io) runs the masks container on a machine of its own, with a volume that keeps
+the database, the master key, and every upload. The repository carries the configuration, so one
+command sets it up.
+
+```sh
+fly launch --from https://github.com/masksrb/masks
+```
+
+## What the command makes
+
+`fly launch` reads `fly.toml` from the repository:
+
+```toml
+app = "masks"
+primary_region = "ams"
+
+[build]
+  image = "ghcr.io/masksrb/masks:latest"
+
+[[mounts]]
+  source = "masks"
+  destination = "/rails/storage"
+  initial_size = "1gb"
+
+[http_service]
+  internal_port = 3000
+  force_https = true
+  auto_stop_machines = "off"
+  auto_start_machines = true
+  min_machines_running = 1
+
+  [[http_service.checks]]
+    grace_period = "60s"
+    interval = "30s"
+    method = "GET"
+    timeout = "5s"
+    path = "/up"
+```
+
+- One app that pulls `ghcr.io/masksrb/masks:latest`, the newest release. Nothing is built.
+- A 1 GB volume named `masks` at `/rails/storage`. The container runs its own Postgres there, and
+  writes its master key there the first time it starts. See
+  [encryption and secrets](/build/self-hosting/#encryption-and-secrets).
+- One machine that stays running. Fly.io stops idle machines when `auto_stop_machines` allows it,
+  and a stopped machine takes its Postgres with it, so the file turns that off.
+- A health check on `/up` every 30 seconds, after a minute for the first start.
+
+You need [flyctl](https://fly.io/docs/flyctl/install/) and a Fly.io account. Fly.io bills the
+machine and the volume by the hour.
+
+## Steps
+
+1. Run the command above. It clones the repository into a folder, finds `fly.toml`, and asks
+   whether to use it. Answer yes.
+2. Review the plan it shows: the app name, the organization, the region, and the machine size. Pick
+   a region near the people who will sign in. The volume is created in that region.
+3. Let it deploy. The first start takes a minute while Postgres is created.
+4. Copy the setup token from the logs:
+
+   ```sh
+   fly logs
+   ```
+
+   It is on a line like this:
+
+   ```
+   masks: masks is not set up. Its setup token is 7Hq2…
+   ```
+
+5. Open the app's address, such as `https://masks-cool-sky-1234.fly.dev`, enter the token, and
+   follow the **Set up** screen. See [setting a tenant up](/build/core-concepts/#setting-a-tenant-up).
+
+masks keeps the address the **Set up** screen was opened at, and answers only there. Open the app
+at its `fly.dev` address and nowhere else until setup is done.
+
+## After
+
+- **Your own name.** Add a certificate for your name with `fly certs add`, point your DNS at the
+  app, then set `MASKS_PUBLIC_ORIGIN_TEMPLATE` to `https://` and that name with `fly secrets set`.
+  See [the public address](/build/self-hosting/#the-public-address).
+- **Updates.** The app runs `:latest`, which moves on each release. Run `fly deploy` from the
+  folder to pull it, after reading
+  [CHANGELOG.md](https://github.com/masksrb/masks/blob/main/server/CHANGELOG.md). Pin a version in
+  `fly.toml` instead to choose when to move yourself. See
+  [image tags](/build/self-hosting/#image-tags).
+- **Backups.** The volume is the only copy of the database and the master key, and it lives on one
+  host. Fly.io takes daily snapshots of volumes, and [back up](/build/self-hosting/#back-up) says
+  how to take your own dump with `fly ssh console`.
+- **Connect your apps.** Continue with [the quickstart](/build/quickstart/#connect-an-app).
