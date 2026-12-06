@@ -236,6 +236,18 @@
   border-top: 1px solid var(--gray-200);
 }
 
+.features {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.features-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: 1.5rem 3rem;
+}
+
 .door {
   display: flex;
   flex-direction: column;
@@ -282,18 +294,6 @@
 
 .door li a:hover {
   color: var(--sl-color-text-accent);
-}
-
-.does {
-  display: flex;
-  flex-direction: column;
-  gap: 1.5rem;
-}
-
-.does-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
-  gap: 1.5rem 3rem;
 }
 
 .feat {
