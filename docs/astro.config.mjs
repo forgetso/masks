@@ -91,6 +91,7 @@ export default defineConfig({
           { label: "Run masks in one container", slug: "use/run-masks" },
           { label: "Set up your first account", slug: "use/first-account" },
           { label: "Invite and approve people", slug: "use/invite-people" },
+          { label: "Send text messages", slug: "use/text-messages" },
           { label: "Signing in", slug: "use/signing-in" },
           { label: "Your account page", slug: "use/your-account" },
           { label: "Connect an app from the known list", slug: "use/connect-an-app" },

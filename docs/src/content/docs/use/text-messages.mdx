@@ -1,0 +1,70 @@
+---
+title: Send text messages
+description: Add an SMS service so masks can confirm phone numbers and send sign-in codes by text message.
+---
+
+masks sends a text message for two things:
+
+- a code that confirms a phone number
+- a sign-in code, for people who turn on **SMS codes** as their second factor
+
+Text messages are optional. Passkeys, authenticator apps, and email codes cost nothing to send and
+are harder to steal. A text message can be read by anyone who moves the phone number to a new SIM
+card. Add text messages when the people who sign in ask for them.
+
+## Before you start
+
+Every SMS provider charges for each message, and prices vary a lot by country. Most also ask you to
+register before you send.
+
+- **United States.** A regular local number needs A2P 10DLC registration: a brand for you, and a
+  campaign that says what you send. Approval takes from a few days to a few weeks, and the
+  registration has fees.
+- **Toll-free numbers in the United States and Canada.** These need toll-free verification first.
+- **Other countries.** Many let you send from a name, such as `masks`, called an alphanumeric
+  sender ID. Some ask you to register that name first.
+- **Trial accounts.** A Twilio trial account sends only to numbers you verified with Twilio. A new
+  Amazon SNS account starts in a sandbox with the same limit until you ask for production access.
+
+Your provider's console walks you through the rules for the countries you send to.
+
+## Choose a provider
+
+| Service | What it asks for |
+| --- | --- |
+| **Twilio** | **Account SID**, **Auth token**, and **From**: a Twilio number, or a Messaging Service SID that starts with `MG` |
+| **Telnyx** | **API key** and **From** |
+| **Plivo** | **Auth ID**, **Auth token**, and **From** |
+| **Vonage** | **API key**, **API secret**, and **From**: a number or a sender ID |
+| **Sinch** | **Service plan ID**, **API token**, **Region**, and **From** |
+| **MessageBird** | **Access key** and **Originator**: a number, or up to 11 letters and digits |
+| **Infobip** | **Base URL**, **API key**, and **From** |
+| **Amazon SNS** | **Access key ID**, **Secret access key**, **Region**, and an optional **Sender ID** |
+| **ClickSend** | **Username**, **API key**, and an optional **From** |
+
+Twilio has the most guides for the registration steps. Telnyx and Plivo usually cost less for each
+message. If you already use AWS, Amazon SNS bills to the same account.
+
+## Add the service
+
+1. Open **Manage this server**, then **Settings**, then **Messages**, then **Sending**.
+2. Under **SMS**, choose **Add a service** and pick the **Service**.
+3. Enter what it asks for, and choose **Add**.
+4. Enter your own phone number under **Send a test to**, in international form such as
+   `+15551234567`, and choose **Send a test**. Check your phone.
+
+When a test fails, masks shows what the provider said, such as `Twilio refused the message (401)`.
+
+## Let people use it
+
+1. Open **Settings**, then **Policies**, and edit the policy people sign in with.
+2. Under **Account**, set **Phone** to **Optional** or **Required**. Turn on **Confirmed phone** to
+   ask people to confirm their number before they sign in.
+3. Under **Second factor**, add **SMS codes**.
+
+Each person then adds a phone number on [their account page](/use/your-account/), confirms it with
+the code, and turns on **SMS codes**. See [second factors](/build/features/#second-factors).
+
+masks limits how many codes it sends, by IP address and by account, so a stranger cannot run up
+your bill. See
+`MASKS_RECOVERY_LIMIT` in [environment variables](/reference/environment/).
