@@ -12,10 +12,20 @@ manager passes each invitation link along by hand.
 
 1. Open **Manage this server**. The overview shows **Getting started** with the step
    **Let masks send email**. Choose **Add a mail service**.
-2. Under **Mail**, choose **Add a service**, pick the **Service**, and enter what it asks for,
-   such as the server and a password.
+2. Under **Mail**, choose **Add a service** and pick the **Service**. Each one asks only for what
+   that service needs, such as an API key.
 3. Choose **Add**.
 4. Enter your own address under **Send a test to** and choose **Send a test**. Check your inbox.
+
+The **Service** list has Resend, Postmark, SendGrid, Mailgun, Brevo, Amazon SES, and Gmail. Choose
+**Other SMTP server** for any other mail server.
+
+- **A mail provider.** Sign up, add the DNS records it gives you for your domain, and copy its API
+  key or SMTP password. The DNS records keep your emails out of spam folders.
+- **Gmail.** Sends from your Gmail address with an app password, up to about 500 emails a day. It
+  needs no domain of your own.
+- **A blocked port.** Some hosts block port 587. Each provider's **Port** says which other port it
+  takes, such as 2525.
 
 The same page is under **Settings**, then **Messages**, then **Sending**.
 

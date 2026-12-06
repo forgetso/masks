@@ -6,7 +6,22 @@ module Masks
         TIMEOUT = 10
         UNREACHABLE = "Server resolves to an address this server will not call".freeze
 
-        self.label = "SMTP"
+        self.label = "Other SMTP server"
+
+        class << self
+          def preset(label:, **fixed)
+            self.label = label
+            @fixed = { tls: -> { self[:port].to_i == 465 } }.merge(fixed).transform_keys(&:to_s)
+          end
+
+          def fixed
+            @fixed || {}
+          end
+
+          def fields
+            fixed.empty? ? super : Mail.fields + own_fields
+          end
+        end
 
         field :address, label: "Server", hint: "smtp.example.com"
         field :port, label: "Port", type: :integer, default: 587
@@ -24,6 +39,15 @@ module Masks
           def build_smtp_session
             super.tap { |smtp| smtp.tls_hostname = settings[:tls_hostname] if settings[:tls_hostname] }
           end
+        end
+
+        def [](key)
+          key = key.to_s
+          held = self.class.fixed[key]
+          return held.is_a?(Proc) ? instance_exec(&held) : held if self.class.fixed.key?(key)
+
+          value = super
+          value.nil? ? Smtp.fields.find { |field| field.key == key }&.default : value
         end
 
         def delivery_method

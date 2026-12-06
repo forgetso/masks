@@ -56,7 +56,8 @@ module Masks
 
         def services
           [
-            Senders::Smtp,
+            Senders::Resend, Senders::Postmark, Senders::SendGrid, Senders::Mailgun, Senders::Brevo,
+            Senders::AmazonSes, Senders::Gmail, Senders::Smtp,
             Senders::Twilio, Senders::Vonage, Senders::Plivo, Senders::Telnyx, Senders::Sinch,
             Senders::MessageBird, Senders::Infobip, Senders::Sns, Senders::ClickSend,
             (Senders::SmsLog if ::Rails.env.local?)
