@@ -113,6 +113,23 @@ import Testing
         #expect(fake.requests(to: "/token").count == 1)
     }
 
+    @Test func tokensAnotherProcessStoredAreUsedInsteadOfRefreshing() async throws {
+        let fake = Fake()
+        let vault = MemoryVault()
+        fake.on("GET", "/api/items", host: "app.example.com") { _ in (200, ["items": []]) }
+        let session = Session(account: .example(expiresIn: 30), transport: fake, vault: vault)
+        var elsewhere = Account.example(expiresIn: 900)
+        elsewhere.tokens.accessToken = "access-shared"
+        elsewhere.tokens.refreshToken = "refresh-shared"
+        try elsewhere.store(in: vault)
+
+        _ = try await session.send(URLRequest(url: api))
+
+        #expect(fake.requests(to: "/token").isEmpty)
+        #expect(fake.requests(to: "/api/items")[0].value(forHTTPHeaderField: "Authorization") == "Bearer access-shared")
+        #expect(await session.account.tokens.refreshToken == "refresh-shared")
+    }
+
     @Test func signingOutRevokesUnregistersAndErases() async throws {
         let fake = Fake()
         let vault = MemoryVault(Data("something".utf8))

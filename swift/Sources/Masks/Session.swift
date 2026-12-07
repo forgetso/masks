@@ -66,10 +66,24 @@ public actor Session {
         return try await transport.send(sent)
     }
 
+    private func refreshedElsewhere() -> Account? {
+        guard let stored = try? Account.stored(in: vault), stored.client.clientId == account.client.clientId,
+              stored.tokens.accessToken != account.tokens.accessToken,
+              !stored.tokens.expires(within: Self.refreshMargin)
+        else { return nil }
+
+        return stored
+    }
+
     private func refresh() async throws -> Tokens {
         if let refreshing { return try await refreshing.value }
 
         let task = Task<Tokens, Error> {
+            if let fresher = refreshedElsewhere() {
+                account = fresher
+                return fresher.tokens
+            }
+
             guard let refreshToken = account.tokens.refreshToken else {
                 try? vault.erase()
                 throw MasksError.signedOut
