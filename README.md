@@ -49,6 +49,7 @@ Open `http://localhost:3000` and enter the setup token from the output.
 | Browser    | [`@masks/client`](web/)                       | [Single-page apps](https://masks.pages.dev/reference/javascript/client/) |
 | Python     | [`masks-client`](python/)                     | [FastAPI, Django, Flask](https://masks.pages.dev/reference/python/)      |
 | Go         | [`github.com/masksrb/masks/go`](go/)          | [`net/http`](https://masks.pages.dev/reference/go/)                      |
+| Swift      | [`Masks`](swift/)                             | [iOS and Mac apps](https://masks.pages.dev/reference/swift/)             |
 
 ## Security
 

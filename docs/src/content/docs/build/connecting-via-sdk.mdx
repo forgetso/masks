@@ -3,7 +3,7 @@ title: Connecting via SDK
 description: Choosing an SDK, connecting an app, acting for a person at a provider, and exchanging tokens.
 ---
 
-An app connects to masks with one of six SDKs. An SDK (software development kit) is a library that
+An app connects to masks with one of seven SDKs. An SDK (software development kit) is a library that
 masks publishes for one language. With an SDK, an app:
 
 - registers itself through a handshake
@@ -24,6 +24,7 @@ sign-in, and checking tokens.
 | [`@masks/server`](/reference/javascript/server/) | A JavaScript server: Next.js, Auth.js, Express, Hono, or any app that takes a `Request`. See [JavaScript apps](/reference/javascript/). |
 | [`masks-client`](/reference/python/)             | A FastAPI, Django, or Flask app, a Python service or machine, and a Python API.                                                         |
 | [`github.com/masksrb/masks/go`](/reference/go/)  | A Go web app, service, or machine, and a Go API.                                                                                        |
+| [`Masks`](/reference/swift/)                     | An iOS or Mac app that signs a person in and calls an API with their token.                                                             |
 
 The `masks` gem holds both Ruby SDKs. `Masks::Rails` loads only when Rails does.
 

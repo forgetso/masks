@@ -1,0 +1,89 @@
+# masks for Swift
+
+`Masks` signs a person in to an iOS or Mac app through a masks server and calls an API with their
+token. The app registers itself with masks, so it ships no client secret.
+
+It needs iOS 18, macOS 15, and Swift 6.
+
+```swift
+dependencies: [
+    .package(url: "https://github.com/masksrb/masks", branch: "main"),
+],
+targets: [
+    .target(name: "App", dependencies: [.product(name: "Masks", package: "masks")]),
+]
+```
+
+## Sign a person in
+
+```swift
+import Masks
+
+let authorization = Authorization()
+let pending = try await authorization.connect(
+    issuer: URL(string: "https://id.example.com")!,
+    clientName: "Catalog on iPhone",
+    redirectURI: URL(string: "catalog://oauth/callback")!,
+    scopes: ["openid", "profile", "offline_access", "catalog:read"],
+    resource: URL(string: "https://catalog.example.com/api")
+)
+let callback = try await WebAuthentication.signIn(at: pending.url, callbackScheme: "catalog")
+let account = try await authorization.finish(pending, callback: callback)
+```
+
+`connect` reads the issuer's metadata, registers the app as a public native client with dynamic
+registration, and builds the authorization URL with PKCE, a state, a nonce, and the resource.
+`WebAuthentication.signIn` opens it in `ASWebAuthenticationSession` and returns the callback.
+`finish` checks the state, exchanges the code with the verifier, checks the nonce in the ID token,
+and stores the account in the keychain.
+
+The person's name and email come from the ID token as `account.person`.
+
+## Call an API
+
+```swift
+let session = Session(account: account)
+var request = URLRequest(url: URL(string: "https://catalog.example.com/api/items")!)
+let (data, response) = try await session.send(request)
+```
+
+`Session` adds `Authorization: Bearer`, refreshes the access token a minute before it expires, and
+retries a request once after a `401`. It stores each refreshed token in the keychain. A refresh the
+issuer refuses, or a second `401`, throws `MasksError.signedOut` and erases the keychain.
+
+| Call                        |                                                                                      |
+| --------------------------- | ------------------------------------------------------------------------------------ |
+| `Session.restore()`         | The session stored in the keychain, or `nil` when nobody is signed in.               |
+| `session.accessToken()`     | A token good for at least a minute, refreshed when needed.                           |
+| `session.signOut()`         | Revokes the refresh token, deletes the app's registration, and erases the keychain.  |
+| `Discovery().resource(at:)` | The authorization server and scopes an API names in its protected resource metadata. |
+| `Discovery.scopes(for:)`    | `openid profile email offline_access` and every scope the resource supports.         |
+
+## Testing your app
+
+`Transport` is the one protocol everything sends through, and `Vault` is where the account is kept.
+Pass your own to `Authorization` and `Session` in tests. `MemoryVault` stands in for the keychain.
+
+```swift
+let session = Session(account: account, transport: fake, vault: MemoryVault())
+```
+
+## Development
+
+```sh
+swift test
+```
+
+The package manifest is at the root of the repository, so Swift Package Manager can fetch it by URL.
+The sources are under `swift/`. With only the command line tools installed, `swift test` needs the
+Testing framework they ship:
+
+```sh
+F=/Library/Developer/CommandLineTools/Library/Developer/Frameworks
+L=/Library/Developer/CommandLineTools/Library/Developer/usr/lib
+swift test -Xswiftc -F$F -Xlinker -F$F -Xlinker -rpath -Xlinker $F -Xlinker -rpath -Xlinker $L
+```
+
+## License
+
+MIT.

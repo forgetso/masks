@@ -1,0 +1,80 @@
+import Foundation
+
+public struct Tokens: Codable, Sendable, Equatable {
+    public var accessToken: String
+    public var refreshToken: String?
+    public var idToken: String?
+    public var scope: String?
+    public var expiresAt: Date
+
+    public init(accessToken: String, refreshToken: String? = nil, idToken: String? = nil, scope: String? = nil, expiresAt: Date) {
+        self.accessToken = accessToken
+        self.refreshToken = refreshToken
+        self.idToken = idToken
+        self.scope = scope
+        self.expiresAt = expiresAt
+    }
+
+    public func expires(within interval: TimeInterval, now: Date = .now) -> Bool {
+        expiresAt.timeIntervalSince(now) < interval
+    }
+
+    public var scopes: [String] {
+        scope?.split(separator: " ").map(String.init) ?? []
+    }
+}
+
+struct TokenResponse: Decodable {
+    let accessToken: String
+    let refreshToken: String?
+    let idToken: String?
+    let scope: String?
+    let expiresIn: Double?
+
+    func tokens(issuedAt now: Date = .now, keeping previous: Tokens? = nil) -> Tokens {
+        Tokens(
+            accessToken: accessToken,
+            refreshToken: refreshToken ?? previous?.refreshToken,
+            idToken: idToken ?? previous?.idToken,
+            scope: scope ?? previous?.scope,
+            expiresAt: Date(timeIntervalSince1970: (now.timeIntervalSince1970 + (expiresIn ?? 3600)).rounded(.down))
+        )
+    }
+}
+
+public struct Person: Codable, Sendable, Equatable {
+    public let subject: String
+    public let name: String?
+    public let email: String?
+    public let nickname: String?
+
+    public init(subject: String, name: String? = nil, email: String? = nil, nickname: String? = nil) {
+        self.subject = subject
+        self.name = name
+        self.email = email
+        self.nickname = nickname
+    }
+
+    public var shown: String {
+        name ?? nickname ?? email ?? subject
+    }
+
+    public init?(idToken: String?) {
+        guard let idToken, let claims = JWT.payload(idToken), let subject = claims["sub"] as? String else { return nil }
+
+        self.subject = subject
+        self.name = claims["name"] as? String
+        self.email = claims["email"] as? String
+        self.nickname = claims["preferred_username"] as? String ?? claims["nickname"] as? String
+    }
+}
+
+public enum JWT {
+    public static func payload(_ token: String) -> [String: Any]? {
+        let parts = token.split(separator: ".")
+
+        guard parts.count == 3, let data = Data(base64url: String(parts[1])) else { return nil }
+
+        return (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
+    }
+}

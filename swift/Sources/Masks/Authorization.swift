@@ -1,0 +1,102 @@
+import Foundation
+
+public struct Authorization: Sendable {
+    public struct Pending: Sendable, Equatable {
+        public let issuer: Issuer
+        public let client: Client
+        public let scopes: [String]
+        public let resource: URL?
+        public let redirectURI: URL
+        public let pkce: PKCE
+        public let state: String
+        public let nonce: String
+        public let url: URL
+    }
+
+    let transport: Transport
+    let vault: Vault
+
+    public init(transport: Transport = URLSessionTransport(), vault: Vault = Keychain()) {
+        self.transport = transport
+        self.vault = vault
+    }
+
+    public func connect(issuer url: URL, clientName: String, redirectURI: URL, scopes: [String], resource: URL? = nil) async throws -> Pending {
+        let issuer = try await Discovery(transport: transport).issuer(url)
+        let client = try await Registration(transport: transport).register(with: issuer, name: clientName, redirectURI: redirectURI, scopes: scopes)
+
+        return begin(issuer: issuer, client: client, redirectURI: redirectURI, scopes: scopes, resource: resource)
+    }
+
+    public func begin(issuer: Issuer, client: Client, redirectURI: URL, scopes: [String], resource: URL? = nil) -> Pending {
+        let pkce = PKCE()
+        let state = Random.base64url(bytes: 16)
+        let nonce = Random.base64url(bytes: 16)
+
+        var components = URLComponents(url: issuer.authorizationEndpoint, resolvingAgainstBaseURL: false)!
+        var items = (components.queryItems ?? []) + [
+            URLQueryItem(name: "response_type", value: "code"),
+            URLQueryItem(name: "client_id", value: client.clientId),
+            URLQueryItem(name: "redirect_uri", value: redirectURI.absoluteString),
+            URLQueryItem(name: "scope", value: scopes.joined(separator: " ")),
+            URLQueryItem(name: "state", value: state),
+            URLQueryItem(name: "nonce", value: nonce),
+            URLQueryItem(name: "code_challenge", value: pkce.challenge),
+            URLQueryItem(name: "code_challenge_method", value: "S256"),
+        ]
+        if let resource { items.append(URLQueryItem(name: "resource", value: resource.absoluteString)) }
+        components.queryItems = items
+
+        return Pending(issuer: issuer, client: client, scopes: scopes, resource: resource, redirectURI: redirectURI,
+                       pkce: pkce, state: state, nonce: nonce, url: components.url!)
+    }
+
+    public func finish(_ pending: Pending, callback: URL) async throws -> Account {
+        let items = URLComponents(url: callback, resolvingAgainstBaseURL: false)?.queryItems ?? []
+        let value = { (name: String) in items.first { $0.name == name }?.value }
+
+        if let error = value("error") {
+            await abandon(pending)
+            throw MasksError.signInRefused(value("error_description") ?? error)
+        }
+
+        guard value("state") == pending.state, let code = value("code") else {
+            await abandon(pending)
+            throw MasksError.stateMismatch
+        }
+
+        var fields = [
+            ("grant_type", "authorization_code"),
+            ("code", code),
+            ("redirect_uri", pending.redirectURI.absoluteString),
+            ("client_id", pending.client.clientId),
+            ("code_verifier", pending.pkce.verifier),
+        ]
+        if let resource = pending.resource { fields.append(("resource", resource.absoluteString)) }
+
+        let issued: TokenResponse
+        do {
+            issued = try await transport.json(.form(pending.issuer.tokenEndpoint, fields: fields))
+        } catch MasksError.unexpectedStatus(_, let why) {
+            await abandon(pending)
+            throw MasksError.tokenRefused(why)
+        }
+
+        let tokens = issued.tokens()
+
+        if let idToken = tokens.idToken, JWT.payload(idToken)?["nonce"] as? String != pending.nonce {
+            await abandon(pending)
+            throw MasksError.stateMismatch
+        }
+
+        let account = Account(issuer: pending.issuer, client: pending.client, scopes: pending.scopes, resource: pending.resource,
+                              tokens: tokens, person: Person(idToken: tokens.idToken))
+        try account.store(in: vault)
+
+        return account
+    }
+
+    public func abandon(_ pending: Pending) async {
+        await Registration(transport: transport).unregister(pending.client)
+    }
+}

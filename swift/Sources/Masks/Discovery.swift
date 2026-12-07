@@ -1,0 +1,78 @@
+import Foundation
+
+public struct Issuer: Codable, Sendable, Equatable {
+    public let issuer: URL
+    public let authorizationEndpoint: URL
+    public let tokenEndpoint: URL
+    public let registrationEndpoint: URL?
+    public let revocationEndpoint: URL?
+    public let endSessionEndpoint: URL?
+    public let userinfoEndpoint: URL?
+    public let codeChallengeMethodsSupported: [String]?
+    public let scopesSupported: [String]?
+
+    public init(issuer: URL, authorizationEndpoint: URL, tokenEndpoint: URL, registrationEndpoint: URL? = nil,
+                revocationEndpoint: URL? = nil, endSessionEndpoint: URL? = nil, userinfoEndpoint: URL? = nil,
+                codeChallengeMethodsSupported: [String]? = nil, scopesSupported: [String]? = nil) {
+        self.issuer = issuer
+        self.authorizationEndpoint = authorizationEndpoint
+        self.tokenEndpoint = tokenEndpoint
+        self.registrationEndpoint = registrationEndpoint
+        self.revocationEndpoint = revocationEndpoint
+        self.endSessionEndpoint = endSessionEndpoint
+        self.userinfoEndpoint = userinfoEndpoint
+        self.codeChallengeMethodsSupported = codeChallengeMethodsSupported
+        self.scopesSupported = scopesSupported
+    }
+}
+
+public struct ResourceMetadata: Codable, Sendable, Equatable {
+    public let resource: URL
+    public let authorizationServers: [URL]
+    public let scopesSupported: [String]?
+
+    public init(resource: URL, authorizationServers: [URL], scopesSupported: [String]? = nil) {
+        self.resource = resource
+        self.authorizationServers = authorizationServers
+        self.scopesSupported = scopesSupported
+    }
+}
+
+public struct Discovery: Sendable {
+    public static let identityScopes = ["openid", "profile", "email", "offline_access"]
+
+    let transport: Transport
+
+    public init(transport: Transport = URLSessionTransport()) {
+        self.transport = transport
+    }
+
+    public func issuer(_ url: URL) async throws -> Issuer {
+        for path in ["openid-configuration", "oauth-authorization-server"] {
+            let request = URLRequest.json(url.appending(path: ".well-known/\(path)"), method: "GET")
+
+            if let found: Issuer = try? await transport.json(request) { return found }
+        }
+
+        throw MasksError.issuerUnreachable(url)
+    }
+
+    public func resource(at origin: URL, path: String? = nil) async throws -> ResourceMetadata {
+        var url = origin.appending(path: ".well-known/oauth-protected-resource")
+        if let path, !path.isEmpty { url = url.appending(path: path.trimmingPrefix("/")) }
+
+        do {
+            let found: ResourceMetadata = try await transport.json(.json(url, method: "GET"))
+
+            guard !found.authorizationServers.isEmpty else { throw MasksError.resourceUnreachable(origin) }
+
+            return found
+        } catch MasksError.unexpectedStatus, MasksError.decoding {
+            throw MasksError.resourceUnreachable(origin)
+        }
+    }
+
+    public static func scopes(for resource: ResourceMetadata) -> [String] {
+        identityScopes + (resource.scopesSupported ?? []).filter { !identityScopes.contains($0) }
+    }
+}

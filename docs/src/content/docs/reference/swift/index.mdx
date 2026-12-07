@@ -1,0 +1,113 @@
+---
+title: Swift apps
+description: Sign a person in to an iOS or Mac app with masks and call an API with their token.
+---
+
+`Masks` signs a person in to an iOS or Mac app against a masks server and calls an API with their
+token. The app registers itself through [dynamic registration](/build/features/#registering-a-client),
+so it ships no client secret. It needs iOS 18, macOS 15, and Swift 6.
+
+```swift
+.package(url: "https://github.com/masksrb/masks", branch: "main")
+```
+
+The package manifest is at the root of the repository. Its product is `Masks`.
+
+## Signing in
+
+```swift
+import Masks
+
+let authorization = Authorization()
+let pending = try await authorization.connect(
+    issuer: URL(string: "https://id.example.com")!,
+    clientName: "Catalog on iPhone",
+    redirectURI: URL(string: "catalog://oauth/callback")!,
+    scopes: ["openid", "profile", "offline_access", "catalog:read"],
+    resource: URL(string: "https://catalog.example.com/api")
+)
+let callback = try await WebAuthentication.signIn(at: pending.url, callbackScheme: "catalog")
+let account = try await authorization.finish(pending, callback: callback)
+```
+
+| Step                       | What happens                                                                                                                                |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `connect`                  | Reads the issuer's metadata, registers a public native client with `token_endpoint_auth_method` `none`, and builds the authorization URL.   |
+| `WebAuthentication.signIn` | Opens the URL in `ASWebAuthenticationSession` and returns the callback. A person who closes the sheet ends in `MasksError.signInCancelled`. |
+| `finish`                   | Checks the state, exchanges the code with the PKCE verifier, checks the nonce in the ID token, and stores the account in the keychain.      |
+
+The authorization URL carries `code_challenge` with `S256`, `state`, `nonce`, and the `resource`
+when one is given. A sign-in that fails deletes the registration again, so masks keeps no client
+for it.
+
+The tenant's dynamic registration must be on, or limited to a list that holds every scope the app
+asks for. Otherwise `connect` throws `MasksError.registrationRefused`.
+
+### Finding the issuer from an API
+
+An API that publishes [protected resource metadata](/reference/specs/) names the
+masks that signs people in to it. An app that knows only the API's address starts there:
+
+```swift
+let discovery = Discovery()
+let resource = try await discovery.resource(at: URL(string: "https://catalog.example.com")!)
+let pending = try await authorization.connect(
+    issuer: resource.authorizationServers[0],
+    clientName: "Catalog on iPhone",
+    redirectURI: redirectURI,
+    scopes: Discovery.scopes(for: resource),
+    resource: resource.resource
+)
+```
+
+`Discovery.scopes(for:)` is `openid profile email offline_access` followed by every scope the
+resource supports.
+
+## Calling an API
+
+```swift
+guard let session = Session.restore() else { return showSignIn() }
+
+let (data, response) = try await session.send(URLRequest(url: items))
+```
+
+| `Session`       |                                                                                                                                 |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `restore()`     | The session stored in the keychain, or `nil`.                                                                                   |
+| `send(_:)`      | Sends the request with `Authorization: Bearer`. After a `401` it refreshes and retries once. A second `401` throws `signedOut`. |
+| `accessToken()` | A token good for at least a minute. It refreshes with the refresh token, keeping the old one when masks rotates none.           |
+| `account`       | The issuer, client, scopes, resource, tokens, and the person from the ID token.                                                 |
+| `signOut()`     | Revokes the refresh token, deletes the registration with its registration access token, and erases the keychain.                |
+
+Concurrent callers share one refresh. A refresh masks answers with `400` or `401` erases the keychain
+and throws `MasksError.signedOut`, and the app shows sign-in again.
+
+## Storage
+
+The account is one keychain item, readable after the first unlock and never copied to another
+device. `Keychain(service:account:)` picks the item. Pass a `MemoryVault` in tests, or your own
+`Vault`.
+
+## Errors
+
+Every error is a `MasksError`, and `errorDescription` says what happened in plain words.
+
+| Case                  | When                                                                                     |
+| --------------------- | ---------------------------------------------------------------------------------------- |
+| `issuerUnreachable`   | Neither `openid-configuration` nor `oauth-authorization-server` answered.                |
+| `resourceUnreachable` | The address publishes no protected resource metadata.                                    |
+| `registrationRefused` | masks turned the registration away. The description says why.                            |
+| `signInCancelled`     | The person closed the sign-in sheet.                                                     |
+| `signInRefused`       | The callback carried an `error`.                                                         |
+| `stateMismatch`       | The callback's state or the ID token's nonce did not match the request.                  |
+| `tokenRefused`        | The token endpoint refused the exchange or the refresh for a reason other than sign-out. |
+| `signedOut`           | The tokens no longer work, and the keychain was erased.                                  |
+| `unexpectedStatus`    | Any other status, with the start of the body.                                            |
+| `decoding`            | An answer that was not the JSON the SDK expected.                                        |
+| `keychain`            | The keychain refused a read or write, with its status code.                              |
+
+## Testing your app
+
+`Transport` is the one protocol every request goes through. Give `Authorization`, `Session`,
+`Discovery`, and `Registration` a transport of your own that answers from fixtures, and a
+`MemoryVault`. The SDK's own tests under `swift/Tests` do the same.

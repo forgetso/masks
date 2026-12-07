@@ -75,6 +75,12 @@
           "jsonpath": "$.package[?(@.name.value==='masks-client')].version"
         }
       ]
+    },
+    "swift": {
+      "release-type": "simple",
+      "component": "swift",
+      "initial-version": "0.1.0",
+      "changelog-path": "CHANGELOG.md"
     }
   },
   "plugins": [

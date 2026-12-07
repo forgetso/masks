@@ -1,0 +1,45 @@
+import Foundation
+
+public enum MasksError: Error, LocalizedError, Equatable, Sendable {
+    case notHTTP
+    case unexpectedStatus(Int, String)
+    case issuerUnreachable(URL)
+    case resourceUnreachable(URL)
+    case registrationRefused(String)
+    case signInCancelled
+    case signInRefused(String)
+    case stateMismatch
+    case tokenRefused(String)
+    case signedOut
+    case decoding(String)
+    case keychain(Int32)
+
+    public var errorDescription: String? {
+        switch self {
+        case .notHTTP:
+            return "The server did not answer over HTTP."
+        case .unexpectedStatus(let status, let body):
+            return "The server answered \(status). \(body)".trimmingCharacters(in: .whitespaces)
+        case .issuerUnreachable(let issuer):
+            return "masks did not answer at \(issuer.absoluteString)."
+        case .resourceUnreachable(let origin):
+            return "\(origin.absoluteString) does not say which masks signs people in."
+        case .registrationRefused(let why):
+            return "masks did not let this app register. \(why)"
+        case .signInCancelled:
+            return "Sign-in was cancelled."
+        case .signInRefused(let why):
+            return "Sign-in did not finish. \(why)"
+        case .stateMismatch:
+            return "Sign-in did not finish. The response did not match the request. Try again."
+        case .tokenRefused(let why):
+            return "masks did not issue a token. \(why)"
+        case .signedOut:
+            return "You were signed out. Sign in again."
+        case .decoding(let what):
+            return "The server's answer could not be read. \(what)"
+        case .keychain(let status):
+            return "The keychain refused the request (\(status))."
+        }
+    }
+}

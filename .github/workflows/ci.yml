@@ -83,6 +83,14 @@ jobs:
       - name: Scan the Go SDK's modules for known vulnerabilities
         run: go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
 
+  swift:
+    needs: lint
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v7
+      - name: Test the Swift SDK
+        run: swift test
+
   node:
     needs: lint
     runs-on: ubuntu-24.04

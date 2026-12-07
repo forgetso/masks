@@ -153,6 +153,11 @@ export default defineConfig({
             items: [{ label: "Overview", slug: "reference/go" }],
           },
           {
+            label: "Swift",
+            collapsed: true,
+            items: [{ label: "Overview", slug: "reference/swift" }],
+          },
+          {
             label: "Ruby",
             collapsed: true,
             items: [

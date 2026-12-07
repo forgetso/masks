@@ -1,0 +1,106 @@
+import Foundation
+
+public actor Session {
+    public static let refreshMargin: TimeInterval = 60
+
+    public private(set) var account: Account
+
+    let transport: Transport
+    let vault: Vault
+    private var refreshing: Task<Tokens, Error>?
+
+    public init(account: Account, transport: Transport = URLSessionTransport(), vault: Vault = Keychain()) {
+        self.account = account
+        self.transport = transport
+        self.vault = vault
+    }
+
+    public static func restore(transport: Transport = URLSessionTransport(), vault: Vault = Keychain()) -> Session? {
+        guard let account = try? Account.stored(in: vault) else { return nil }
+
+        return Session(account: account, transport: transport, vault: vault)
+    }
+
+    public func accessToken() async throws -> String {
+        if account.tokens.expires(within: Self.refreshMargin) {
+            return try await refresh().accessToken
+        }
+
+        return account.tokens.accessToken
+    }
+
+    public func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
+        var (data, response) = try await authorized(request)
+
+        if response.statusCode == 401 {
+            _ = try await refresh()
+            (data, response) = try await authorized(request)
+        }
+
+        if response.statusCode == 401 {
+            try? vault.erase()
+            throw MasksError.signedOut
+        }
+
+        return (data, response)
+    }
+
+    public func signOut() async {
+        if let refreshToken = account.tokens.refreshToken, let revoke = account.issuer.revocationEndpoint {
+            let request = URLRequest.form(revoke, fields: [
+                ("token", refreshToken),
+                ("token_type_hint", "refresh_token"),
+                ("client_id", account.client.clientId),
+            ])
+            _ = try? await transport.send(request)
+        }
+
+        await Registration(transport: transport).unregister(account.client)
+        try? vault.erase()
+    }
+
+    private func authorized(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
+        var sent = request
+        sent.setValue("Bearer \(try await accessToken())", forHTTPHeaderField: "Authorization")
+
+        return try await transport.send(sent)
+    }
+
+    private func refresh() async throws -> Tokens {
+        if let refreshing { return try await refreshing.value }
+
+        let task = Task<Tokens, Error> {
+            guard let refreshToken = account.tokens.refreshToken else {
+                try? vault.erase()
+                throw MasksError.signedOut
+            }
+
+            var fields = [
+                ("grant_type", "refresh_token"),
+                ("refresh_token", refreshToken),
+                ("client_id", account.client.clientId),
+            ]
+            if let resource = account.resource { fields.append(("resource", resource.absoluteString)) }
+
+            do {
+                let issued: TokenResponse = try await transport.json(.form(account.issuer.tokenEndpoint, fields: fields))
+                let tokens = issued.tokens(keeping: account.tokens)
+                account.tokens = tokens
+                if let person = Person(idToken: tokens.idToken) { account.person = person }
+                try account.store(in: vault)
+                return tokens
+            } catch MasksError.unexpectedStatus(let status, let why) {
+                if status == 400 || status == 401 {
+                    try? vault.erase()
+                    throw MasksError.signedOut
+                }
+                throw MasksError.tokenRefused(why)
+            }
+        }
+
+        refreshing = task
+        defer { refreshing = nil }
+
+        return try await task.value
+    }
+}
