@@ -11,6 +11,7 @@ public enum MasksError: Error, LocalizedError, Equatable, Sendable {
     case stateMismatch
     case tokenRefused(String)
     case invalidToken(code: String, description: String)
+    case unavailable(String)
     case otherIssuer(expected: URL, found: String)
     case signedOut
     case decoding(String)
@@ -36,7 +37,7 @@ public enum MasksError: Error, LocalizedError, Equatable, Sendable {
             return "Sign-in did not finish. The response did not match the request. Try again."
         case .tokenRefused(let why):
             return "masks did not issue a token. \(why)"
-        case .invalidToken(let code, let description) where code == "temporarily_unavailable":
+        case .unavailable(let description):
             return "masks could not be reached: \(description). Try again."
         case .invalidToken(_, let description):
             return "masks answered with a token this app cannot trust: \(description)."
@@ -58,13 +59,13 @@ public enum MasksError: Error, LocalizedError, Equatable, Sendable {
     }
 
     static func failure(_ key: String, _ values: String...) -> MasksError {
-        let (code, template) = Failures.table[key] ?? ("invalid_token", key)
+        let (kind, code, template) = Failures.table[key] ?? ("InvalidToken", "invalid_token", key)
         var description = template
         for value in values {
             guard let open = description.range(of: "{"), let close = description[open.upperBound...].range(of: "}") else { break }
             description.replaceSubrange(open.lowerBound..<close.upperBound, with: value)
         }
 
-        return .invalidToken(code: code, description: description)
+        return kind == "Unavailable" ? .unavailable(description) : .invalidToken(code: code, description: description)
     }
 }

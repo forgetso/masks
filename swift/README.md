@@ -38,7 +38,7 @@ registration, and builds the authorization URL with PKCE, a state, a nonce, and 
 token against the issuer's keys, and stores the account in the keychain. Pass `maxAge` to `connect`
 to ask for a recent sign-in.
 
-The person's name and email come from the ID token as `account.person`.
+The person's name and email come from the verified ID token as `account.person`.
 
 ## Call an API
 
@@ -49,8 +49,13 @@ let (data, response) = try await session.send(request)
 ```
 
 `Session` adds `Authorization: Bearer`, refreshes the access token a minute before it expires, and
-retries a request once after a `401`. It stores each refreshed token in the keychain. A refresh the
-issuer refuses, or a second `401`, throws `MasksError.signedOut` and erases the keychain.
+retries a request once after a `401`. It stores each refreshed token in the keychain before anything
+else, since masks rotates the refresh token. A refresh the issuer refuses, or a second `401`, throws
+`MasksError.signedOut` and erases the keychain.
+
+A refresh that returns an ID token is verified like the one from sign-in, without the nonce. One that
+fails a check, or names another person, also throws `MasksError.signedOut`. When the issuer's keys
+cannot be fetched, the session keeps the new tokens and the person it had.
 
 | Call                        |                                                                                      |
 | --------------------------- | ------------------------------------------------------------------------------------ |

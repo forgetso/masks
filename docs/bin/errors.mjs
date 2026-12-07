@@ -62,9 +62,11 @@ function ruby() {
 }
 
 function swift() {
-  const lines = entries.map(([key, held]) => `        ${quoted(key)}: (${quoted(held.code)}, ${quoted(held.description)}),`);
+  const lines = entries.map(
+    ([key, held]) => `        ${quoted(key)}: (${quoted(held.kind)}, ${quoted(held.code)}, ${quoted(held.description)}),`,
+  );
 
-  return `enum Failures {\n    static let table: [String: (code: String, description: String)] = [\n${lines.join("\n")}\n    ]\n}\n`;
+  return `enum Failures {\n    static let table: [String: (kind: String, code: String, description: String)] = [\n${lines.join("\n")}\n    ]\n}\n`;
 }
 
 function cell(text) {

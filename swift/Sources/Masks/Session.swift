@@ -47,8 +47,7 @@ public actor Session {
         }
 
         if response.statusCode == 401 {
-            try? vault.erase()
-            throw MasksError.signedOut
+            throw signedOut()
         }
 
         return (data, response)
@@ -85,23 +84,29 @@ public actor Session {
     }
 
     private func meet(_ idToken: String, accessToken: String) async throws {
+        guard account.issuer.jwksUri != nil else { return }
+
         let person: Person
         do {
             person = try await keys.verify(idToken, audience: account.client.clientId, nonce: nil, accessToken: accessToken, maxAge: nil)
-        } catch MasksError.invalidToken(let code, _) where code == "temporarily_unavailable" || code == "invalid_issuer" {
+        } catch MasksError.unavailable {
             return
         } catch {
-            try? vault.erase()
-            throw MasksError.signedOut
+            throw signedOut()
         }
 
-        if let known = account.person, known.subject != person.subject {
-            try? vault.erase()
-            throw MasksError.signedOut
-        }
+        if let known = account.person, known.subject != person.subject { throw signedOut() }
 
-        account.person = person
-        try account.store(in: vault)
+        if account.person != person {
+            account.person = person
+            try account.store(in: vault)
+        }
+    }
+
+    private func signedOut() -> MasksError {
+        try? vault.erase()
+        account.tokens = Tokens(accessToken: "", expiresAt: .distantPast)
+        return .signedOut
     }
 
     private func refresh() async throws -> Tokens {
@@ -114,8 +119,7 @@ public actor Session {
             }
 
             guard let refreshToken = account.tokens.refreshToken else {
-                try? vault.erase()
-                throw MasksError.signedOut
+                throw signedOut()
             }
 
             var fields = [
@@ -138,8 +142,7 @@ public actor Session {
                 return tokens
             } catch MasksError.unexpectedStatus(let status, let why) {
                 if status == 400 || status == 401 {
-                    try? vault.erase()
-                    throw MasksError.signedOut
+                    throw signedOut()
                 }
                 throw MasksError.tokenRefused(why)
             }

@@ -160,13 +160,10 @@ public enum IDToken {
 
         guard audiences.contains(expecting.audience) else { throw MasksError.failure("other_audience") }
 
-        for name in required where claims[name] == nil || claims[name] is NSNull {
-            throw MasksError.failure("missing_claims", name)
-        }
+        let present = { (name: String) in claims[name] != nil && !(claims[name] is NSNull) }
 
-        for name in IDToken.times where claims[name] != nil && !(claims[name] is NSNull) && number(name) == nil {
-            throw MasksError.failure("missing_claims", name)
-        }
+        for name in required where !present(name) { throw MasksError.failure("missing_claims", name) }
+        for name in times where present(name) && number(name) == nil { throw MasksError.failure("missing_claims", name) }
 
         if let exp = number("exp"), now - leeway >= exp { throw MasksError.failure("expired") }
         if let nbf = number("nbf"), nbf - leeway > now { throw MasksError.failure("not_valid_yet") }

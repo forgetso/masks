@@ -153,7 +153,8 @@ Every error is a `MasksError`, and `errorDescription` says what happened in plai
 | `signInRefused`       | The callback carried an `error`.                                                         |
 | `stateMismatch`       | The callback's state did not match the request.                                          |
 | `otherIssuer`         | The metadata or the callback named another issuer than the one the app signs in with.    |
-| `invalidToken`        | An ID token failed a check, or the issuer's keys could not be fetched and `code` is `temporarily_unavailable`. `code` and the description come from the shared error table. |
+| `invalidToken`        | An ID token failed a check. `code` and the description come from the shared error table. |
+| `unavailable`         | The issuer's keys could not be fetched.                                                  |
 | `tokenRefused`        | The token endpoint refused the exchange or the refresh for a reason other than sign-out. |
 | `signedOut`           | The tokens no longer work, and the keychain was erased.                                  |
 | `unexpectedStatus`    | Any other status, with the start of the body.                                            |

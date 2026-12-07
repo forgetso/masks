@@ -45,6 +45,7 @@ import Testing
         for (key, held) in failures {
             #expect(Failures.table[key]?.description == held["description"] as? String)
             #expect(Failures.table[key]?.code == held["code"] as? String ?? "")
+            #expect(Failures.table[key]?.kind == held["kind"] as? String)
         }
     }
 }

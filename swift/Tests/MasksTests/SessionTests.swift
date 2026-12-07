@@ -186,6 +186,10 @@ import Testing
             try await session.accessToken()
         }
         #expect(try vault.read() == nil)
+        await #expect(throws: MasksError.signedOut) {
+            try await session.accessToken()
+        }
+        #expect(fake.requests(to: "/token").count == 1)
     }
 
     @Test func aRefreshedIdTokenSignedByAnotherKeyIsRefused() async throws {
