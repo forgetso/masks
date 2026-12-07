@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.17.1](https://github.com/masksrb/masks/compare/server-v0.17.0...server-v0.17.1) (2026-12-07)
+
+
+### Fixes
+
+* **engine:** the consent screen fits a phone, with what an app can do apart from what it will know ([5273bfe](https://github.com/masksrb/masks/commit/5273bfe9041c6a89889741ef4ecfa61ba302b9bf))
+
 ## [0.17.0](https://github.com/masksrb/masks/compare/server-v0.16.0...server-v0.17.0) (2026-12-06)
 
 
