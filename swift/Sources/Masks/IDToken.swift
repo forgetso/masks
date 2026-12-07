@@ -90,6 +90,7 @@ public enum IDToken {
 
     static let algorithms: Set<String> = ["RS256", "ES256"]
     static let required = ["iss", "sub", "aud", "exp", "iat"]
+    static let times = ["exp", "iat", "nbf", "auth_time"]
 
     public struct Expectation: Sendable {
         public var issuer: String
@@ -141,7 +142,10 @@ public enum IDToken {
 
         let now = expecting.now.timeIntervalSince1970
         let leeway = expecting.leeway
-        let number = { (name: String) in (claims[name] as? NSNumber).map(\.doubleValue) }
+        let number = { (name: String) -> Double? in
+            guard let held = claims[name] as? NSNumber, CFGetTypeID(held) != CFBooleanGetTypeID() else { return nil }
+            return held.doubleValue
+        }
 
         guard trimmed(claims["iss"] as? String ?? "") == trimmed(expecting.issuer) else {
             throw MasksError.failure("other_issuer")
@@ -157,6 +161,10 @@ public enum IDToken {
         guard audiences.contains(expecting.audience) else { throw MasksError.failure("other_audience") }
 
         for name in required where claims[name] == nil || claims[name] is NSNull {
+            throw MasksError.failure("missing_claims", name)
+        }
+
+        for name in IDToken.times where claims[name] != nil && !(claims[name] is NSNull) && number(name) == nil {
             throw MasksError.failure("missing_claims", name)
         }
 

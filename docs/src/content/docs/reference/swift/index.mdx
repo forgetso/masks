@@ -51,6 +51,7 @@ for it.
 - The ID token is signed with RS256 or ES256 by a key the issuer publishes at its `jwks_uri`.
 - Its `iss` is the issuer, its `aud` holds the client ID, and an `azp` names this client.
 - Its `nonce` is the sign-in's nonce, and its `at_hash` matches the access token.
+- Its `exp`, `iat`, `nbf`, and `auth_time` are numbers when present.
 - It has not expired and was not issued in the future, with 30 seconds of leeway.
 - Its `auth_time` is within `maxAge`, when the app asked for one.
 
@@ -120,9 +121,18 @@ let (data, response) = try await session.send(URLRequest(url: items))
 Concurrent callers share one refresh. A refresh masks answers with `400` or `401` erases the keychain
 and throws `MasksError.signedOut`, and the app shows sign-in again.
 
-A refresh that returns an ID token is verified the same way as at sign-in, without the nonce. It
-must name the same person, or the refresh throws `MasksError.invalidToken` and keeps the tokens it
-had. The session fetches the issuer's keys once and again when a token names a key it has not seen.
+masks rotates the refresh token on each refresh, so the session stores the new tokens before it
+looks at anything else in the answer.
+
+A refresh that returns an ID token is verified the same way as at sign-in, without the nonce:
+
+- A token that passes updates `account.person`.
+- A token that fails a check, or names another person, erases the keychain and throws
+  `MasksError.signedOut`.
+- When the issuer's keys cannot be fetched, or the stored account predates `jwks_uri`, the session
+  keeps the new tokens and the person it had.
+
+The session fetches the issuer's keys once and again when a token names a key it has not seen.
 
 ## Storage
 
@@ -143,7 +153,7 @@ Every error is a `MasksError`, and `errorDescription` says what happened in plai
 | `signInRefused`       | The callback carried an `error`.                                                         |
 | `stateMismatch`       | The callback's state did not match the request.                                          |
 | `otherIssuer`         | The metadata or the callback named another issuer than the one the app signs in with.    |
-| `invalidToken`        | An ID token failed a check. `code` and the description come from the shared error table. |
+| `invalidToken`        | An ID token failed a check, or the issuer's keys could not be fetched and `code` is `temporarily_unavailable`. `code` and the description come from the shared error table. |
 | `tokenRefused`        | The token endpoint refused the exchange or the refresh for a reason other than sign-out. |
 | `signedOut`           | The tokens no longer work, and the keychain was erased.                                  |
 | `unexpectedStatus`    | Any other status, with the start of the body.                                            |

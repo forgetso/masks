@@ -179,12 +179,13 @@ import Testing
         fake.on("POST", "/token") { _ in
             (200, ["access_token": "access-2", "expires_in": 900, "id_token": Fake.idToken(["sub": "mallory"])])
         }
-        let session = Session(account: signedIn(as: "ada"), transport: fake, vault: MemoryVault())
+        let vault = MemoryVault()
+        let session = Session(account: signedIn(as: "ada"), transport: fake, vault: vault)
 
-        await #expect(throws: MasksError.failure("id_token_other_sign_in")) {
+        await #expect(throws: MasksError.signedOut) {
             try await session.accessToken()
         }
-        #expect(await session.account.tokens.accessToken == "access-1")
+        #expect(try vault.read() == nil)
     }
 
     @Test func aRefreshedIdTokenSignedByAnotherKeyIsRefused() async throws {
@@ -194,8 +195,37 @@ import Testing
         }
         let session = Session(account: signedIn(as: "ada"), transport: fake, vault: MemoryVault())
 
-        await #expect(throws: MasksError.failure("not_signed_by", "https://masks.example.com")) {
+        await #expect(throws: MasksError.signedOut) {
             try await session.accessToken()
         }
+    }
+
+    @Test func aRefreshKeepsTheRotatedTokensWhenTheKeysCannotBeFetched() async throws {
+        let fake = Fake()
+        let vault = MemoryVault()
+        fake.on("GET", "/.well-known/jwks.json") { _ in (503, Data()) }
+        fake.on("POST", "/token") { _ in
+            (200, ["access_token": "access-2", "refresh_token": "refresh-2", "expires_in": 900, "id_token": Fake.idToken(["sub": "ada", "name": "Ada King"])])
+        }
+        let session = Session(account: signedIn(as: "ada"), transport: fake, vault: vault)
+
+        #expect(try await session.accessToken() == "access-2")
+        #expect(await session.account.person?.name == "Ada Lovelace")
+        #expect(try Account.stored(in: vault)?.tokens.refreshToken == "refresh-2")
+    }
+
+    @Test func aRefreshKeepsTheRotatedTokensForAnAccountStoredWithoutAKeysAddress() async throws {
+        let fake = Fake()
+        let vault = MemoryVault()
+        var account = signedIn(as: "ada")
+        account.issuer = Issuer(issuer: account.issuer.issuer, authorizationEndpoint: account.issuer.authorizationEndpoint,
+                                tokenEndpoint: account.issuer.tokenEndpoint, revocationEndpoint: account.issuer.revocationEndpoint)
+        fake.on("POST", "/token") { _ in
+            (200, ["access_token": "access-2", "refresh_token": "refresh-2", "expires_in": 900, "id_token": Fake.idToken(["sub": "ada"])])
+        }
+        let session = Session(account: account, transport: fake, vault: vault)
+
+        #expect(try await session.accessToken() == "access-2")
+        #expect(try Account.stored(in: vault)?.tokens.refreshToken == "refresh-2")
     }
 }

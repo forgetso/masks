@@ -84,6 +84,26 @@ public actor Session {
         return stored
     }
 
+    private func meet(_ idToken: String, accessToken: String) async throws {
+        let person: Person
+        do {
+            person = try await keys.verify(idToken, audience: account.client.clientId, nonce: nil, accessToken: accessToken, maxAge: nil)
+        } catch MasksError.invalidToken(let code, _) where code == "temporarily_unavailable" || code == "invalid_issuer" {
+            return
+        } catch {
+            try? vault.erase()
+            throw MasksError.signedOut
+        }
+
+        if let known = account.person, known.subject != person.subject {
+            try? vault.erase()
+            throw MasksError.signedOut
+        }
+
+        account.person = person
+        try account.store(in: vault)
+    }
+
     private func refresh() async throws -> Tokens {
         if let refreshing { return try await refreshing.value }
 
@@ -108,19 +128,13 @@ public actor Session {
             do {
                 let issued: TokenResponse = try await transport.json(.form(account.issuer.tokenEndpoint, fields: fields))
                 let tokens = issued.tokens(keeping: account.tokens)
-
-                if let idToken = issued.idToken {
-                    let person = try await keys.verify(idToken, audience: account.client.clientId, nonce: nil,
-                                                       accessToken: tokens.accessToken, maxAge: nil)
-
-                    if let known = account.person, known.subject != person.subject {
-                        throw MasksError.failure("id_token_other_sign_in")
-                    }
-                    account.person = person
-                }
-
                 account.tokens = tokens
                 try account.store(in: vault)
+
+                if let idToken = issued.idToken {
+                    try await meet(idToken, accessToken: tokens.accessToken)
+                }
+
                 return tokens
             } catch MasksError.unexpectedStatus(let status, let why) {
                 if status == 400 || status == 401 {

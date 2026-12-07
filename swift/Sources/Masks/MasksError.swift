@@ -36,6 +36,8 @@ public enum MasksError: Error, LocalizedError, Equatable, Sendable {
             return "Sign-in did not finish. The response did not match the request. Try again."
         case .tokenRefused(let why):
             return "masks did not issue a token. \(why)"
+        case .invalidToken(let code, let description) where code == "temporarily_unavailable":
+            return "masks could not be reached: \(description). Try again."
         case .invalidToken(_, let description):
             return "masks answered with a token this app cannot trust: \(description)."
         case .otherIssuer(let expected, let found):

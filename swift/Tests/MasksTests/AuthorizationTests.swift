@@ -222,4 +222,17 @@ import Testing
             try await authorization.finish(pending, callback: URL(string: "app://oauth/callback?code=code-1&state=\(pending.state)&iss=https://masks.example.com")!)
         }
     }
+
+    @Test func anIdTokenWithATimeThatIsNotANumberIsRefused() async throws {
+        let fake = Fake()
+        registering(fake)
+        let authorization = Authorization(transport: fake, vault: MemoryVault())
+        let pending = try await authorization.connect(issuer: fake.issuer, clientName: "Catalog", redirectURI: redirect, scopes: ["openid"])
+        let nonce = pending.nonce
+        exchanging(fake) { _ in ["sub": "ada", "nonce": nonce, "exp": "never"] }
+
+        await #expect(throws: MasksError.failure("missing_claims", "exp")) {
+            try await authorization.finish(pending, callback: URL(string: "app://oauth/callback?code=code-1&state=\(pending.state)&iss=https://masks.example.com")!)
+        }
+    }
 }
