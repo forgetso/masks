@@ -8,11 +8,14 @@ public struct Issuer: Codable, Sendable, Equatable {
     public let revocationEndpoint: URL?
     public let endSessionEndpoint: URL?
     public let userinfoEndpoint: URL?
+    public let jwksUri: URL?
+    public let authorizationResponseIssParameterSupported: Bool?
     public let codeChallengeMethodsSupported: [String]?
     public let scopesSupported: [String]?
 
     public init(issuer: URL, authorizationEndpoint: URL, tokenEndpoint: URL, registrationEndpoint: URL? = nil,
                 revocationEndpoint: URL? = nil, endSessionEndpoint: URL? = nil, userinfoEndpoint: URL? = nil,
+                jwksUri: URL? = nil, authorizationResponseIssParameterSupported: Bool? = nil,
                 codeChallengeMethodsSupported: [String]? = nil, scopesSupported: [String]? = nil) {
         self.issuer = issuer
         self.authorizationEndpoint = authorizationEndpoint
@@ -21,6 +24,8 @@ public struct Issuer: Codable, Sendable, Equatable {
         self.revocationEndpoint = revocationEndpoint
         self.endSessionEndpoint = endSessionEndpoint
         self.userinfoEndpoint = userinfoEndpoint
+        self.jwksUri = jwksUri
+        self.authorizationResponseIssParameterSupported = authorizationResponseIssParameterSupported
         self.codeChallengeMethodsSupported = codeChallengeMethodsSupported
         self.scopesSupported = scopesSupported
     }
@@ -51,7 +56,13 @@ public struct Discovery: Sendable {
         for path in ["openid-configuration", "oauth-authorization-server"] {
             let request = URLRequest.json(url.appending(path: ".well-known/\(path)"), method: "GET")
 
-            if let found: Issuer = try? await transport.json(request) { return found }
+            guard let found: Issuer = try? await transport.json(request) else { continue }
+
+            guard IDToken.trimmed(found.issuer.absoluteString) == IDToken.trimmed(url.absoluteString) else {
+                throw MasksError.otherIssuer(expected: url, found: found.issuer.absoluteString)
+            }
+
+            return found
         }
 
         throw MasksError.issuerUnreachable(url)

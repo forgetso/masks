@@ -24,6 +24,17 @@ import Testing
         #expect(issuer.registrationEndpoint == nil)
     }
 
+    @Test func anIssuerWhoseMetadataNamesAnotherIssuerIsRefused() async {
+        let fake = Fake()
+        var metadata = fake.metadata
+        metadata["issuer"] = "https://evil.example.com"
+        fake.on("GET", "/.well-known/openid-configuration") { _ in (200, metadata) }
+
+        await #expect(throws: MasksError.otherIssuer(expected: fake.issuer, found: "https://evil.example.com")) {
+            try await Discovery(transport: fake).issuer(fake.issuer)
+        }
+    }
+
     @Test func anIssuerThatAnswersNeitherIsUnreachable() async {
         let fake = Fake()
         fake.on("GET", "/.well-known/openid-configuration") { _ in (500, Data()) }

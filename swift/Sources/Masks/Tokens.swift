@@ -60,7 +60,13 @@ public struct Person: Codable, Sendable, Equatable {
     }
 
     public init?(idToken: String?) {
-        guard let idToken, let claims = JWT.payload(idToken), let subject = claims["sub"] as? String else { return nil }
+        guard let idToken, let claims = JWT.payload(idToken) else { return nil }
+
+        self.init(claims: claims)
+    }
+
+    init?(claims: [String: Any]) {
+        guard let subject = claims["sub"] as? String else { return nil }
 
         self.subject = subject
         self.name = claims["name"] as? String

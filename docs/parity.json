@@ -29,6 +29,11 @@
       "key": "go",
       "label": "Go",
       "short": "Go"
+    },
+    {
+      "key": "swift",
+      "label": "Masks for Swift",
+      "short": "Swift"
     }
   ],
   "features": [
@@ -59,6 +64,10 @@
         "go": {
           "file": "go/signin_test.go",
           "test": "TestSigningInWithTheCodeFlow"
+        },
+        "swift": {
+          "file": "swift/Tests/MasksTests/AuthorizationTests.swift",
+          "test": "connectingRegistersAPublicNativeClientAndBuildsTheAuthorizationUrl"
         }
       }
     },
@@ -89,7 +98,8 @@
         "go": {
           "file": "go/signin_test.go",
           "test": "TestAHandshakeRegistersTheAppWithASecret"
-        }
+        },
+        "swift": "no"
       }
     },
     {
@@ -115,7 +125,8 @@
         "go": {
           "file": "go/masks_test.go",
           "test": "TestRegistrationWithAnInitialAccessToken"
-        }
+        },
+        "swift": "no"
       }
     },
     {
@@ -139,7 +150,8 @@
         "go": {
           "file": "go/masks_test.go",
           "test": "TestAnAppEnrollsAMachineAndUnenrollsIt"
-        }
+        },
+        "swift": "no"
       }
     },
     {
@@ -168,6 +180,10 @@
         "go": {
           "file": "go/masks_test.go",
           "test": "TestARefreshSourceKeepsEachRotatedToken"
+        },
+        "swift": {
+          "file": "swift/Tests/MasksTests/SessionTests.swift",
+          "test": "anExpiringTokenIsRefreshedFirstAndTheAccountIsStored"
         }
       }
     },
@@ -191,7 +207,8 @@
         "go": {
           "file": "go/masks_test.go",
           "test": "TestATokenExchangeKeepsTheKey"
-        }
+        },
+        "swift": "no"
       }
     },
     {
@@ -219,7 +236,8 @@
         "go": {
           "file": "go/signin_test.go",
           "test": "TestADelegationConnectsAnAccountAndReleasesItsToken"
-        }
+        },
+        "swift": "no"
       }
     },
     {
@@ -242,7 +260,8 @@
         "go": {
           "file": "go/masks_test.go",
           "test": "TestClientCredentialsWithASecret"
-        }
+        },
+        "swift": "no"
       }
     },
     {
@@ -273,6 +292,11 @@
         "go": {
           "file": "go/masks_test.go",
           "test": "TestRevocationSendsTheToken"
+        },
+        "swift": {
+          "file": "swift/Tests/MasksTests/SessionTests.swift",
+          "test": "signingOutRevokesUnregistersAndErases",
+          "note": "Revokes its refresh token at sign-out"
         }
       }
     },
@@ -296,7 +320,8 @@
         "go": {
           "file": "go/masks_test.go",
           "test": "TestIntrospectionDescribesALiveToken"
-        }
+        },
+        "swift": "no"
       }
     },
     {
@@ -319,7 +344,8 @@
         "go": {
           "file": "go/masks_test.go",
           "test": "TestTheDeviceFlowWaitsForApproval"
-        }
+        },
+        "swift": "no"
       }
     },
     {
@@ -342,7 +368,8 @@
         "go": {
           "file": "go/masks_test.go",
           "test": "TestAPrivateKeyJWTClientGetsATokenHeldToItsKey"
-        }
+        },
+        "swift": "no"
       }
     },
     {
@@ -369,7 +396,8 @@
         "go": {
           "file": "go/masks_test.go",
           "test": "TestATransportSignsEachRequestForItsResource"
-        }
+        },
+        "swift": "no"
       }
     },
     {
@@ -395,7 +423,8 @@
         "go": {
           "file": "go/masks_test.go",
           "test": "TestAVerifierRefusesMisusedProofs"
-        }
+        },
+        "swift": "no"
       }
     },
     {
@@ -426,7 +455,8 @@
           "file": "go/masks_test.go",
           "test": "TestVerifiersSharingAReplayStoreRefuseAProofSeenByEither",
           "note": "With a store you supply"
-        }
+        },
+        "swift": "no"
       }
     },
     {
@@ -452,6 +482,10 @@
         "go": {
           "file": "go/signin_test.go",
           "test": "TestMaxAgeRefusesASignInThatIsTooOld"
+        },
+        "swift": {
+          "file": "swift/Tests/MasksTests/AuthorizationTests.swift",
+          "test": "aSignInOlderThanMaxAgeIsRefused"
         }
       }
     },
@@ -479,7 +513,8 @@
         "go": {
           "file": "go/web/web_test.go",
           "test": "TestAStaleIssuerIsServedWhileOneRefreshRunsBehindIt"
-        }
+        },
+        "swift": "no"
       }
     },
     {
@@ -509,6 +544,10 @@
         "go": {
           "file": "go/contract_test.go",
           "test": "TestEveryFailureInTheContractIsRaisedWithItsCodeAndDescription"
+        },
+        "swift": {
+          "file": "swift/Tests/MasksTests/TokenContractTests.swift",
+          "test": "theSwiftFailureTableMatchesTheContract"
         }
       }
     },
@@ -540,6 +579,11 @@
         "go": {
           "file": "go/tokens_test.go",
           "test": "TestEveryTokenInTheContractEndsAsTheContractSays"
+        },
+        "swift": {
+          "file": "swift/Tests/MasksTests/TokenContractTests.swift",
+          "test": "everyIdTokenCaseEndsAsTheContractSays",
+          "note": "ID tokens only, as an app verifies nothing else"
         }
       }
     },
@@ -568,7 +612,8 @@
         "go": {
           "file": "go/masktest_test.go",
           "test": "TestASignInCompletesAgainstTheFake"
-        }
+        },
+        "swift": "no"
       }
     }
   ]

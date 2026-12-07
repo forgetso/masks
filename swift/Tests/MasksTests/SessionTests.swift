@@ -156,4 +156,46 @@ import Testing
         #expect(await session?.account.client.clientId == "client-1")
         #expect(Session.restore(transport: Fake(), vault: MemoryVault()) == nil)
     }
+
+    func signedIn(as subject: String, expiresIn: TimeInterval = 30) -> Account {
+        var account = Account.example(expiresIn: expiresIn)
+        account.person = Person(subject: subject, name: "Ada Lovelace")
+        return account
+    }
+
+    @Test func aRefreshedIdTokenIsVerifiedAndUpdatesThePerson() async throws {
+        let fake = Fake()
+        fake.on("POST", "/token") { _ in
+            (200, ["access_token": "access-2", "expires_in": 900, "id_token": Fake.idToken(["sub": "ada", "name": "Ada King"])])
+        }
+        let session = Session(account: signedIn(as: "ada"), transport: fake, vault: MemoryVault())
+
+        #expect(try await session.accessToken() == "access-2")
+        #expect(await session.account.person?.name == "Ada King")
+    }
+
+    @Test func aRefreshedIdTokenForAnotherPersonIsRefused() async throws {
+        let fake = Fake()
+        fake.on("POST", "/token") { _ in
+            (200, ["access_token": "access-2", "expires_in": 900, "id_token": Fake.idToken(["sub": "mallory"])])
+        }
+        let session = Session(account: signedIn(as: "ada"), transport: fake, vault: MemoryVault())
+
+        await #expect(throws: MasksError.failure("id_token_other_sign_in")) {
+            try await session.accessToken()
+        }
+        #expect(await session.account.tokens.accessToken == "access-1")
+    }
+
+    @Test func aRefreshedIdTokenSignedByAnotherKeyIsRefused() async throws {
+        let fake = Fake()
+        fake.on("POST", "/token") { _ in
+            (200, ["access_token": "access-2", "expires_in": 900, "id_token": Fake.idToken(["sub": "ada"], key: "unpublished")])
+        }
+        let session = Session(account: signedIn(as: "ada"), transport: fake, vault: MemoryVault())
+
+        await #expect(throws: MasksError.failure("not_signed_by", "https://masks.example.com")) {
+            try await session.accessToken()
+        }
+    }
 }

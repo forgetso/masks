@@ -10,6 +10,8 @@ public enum MasksError: Error, LocalizedError, Equatable, Sendable {
     case signInRefused(String)
     case stateMismatch
     case tokenRefused(String)
+    case invalidToken(code: String, description: String)
+    case otherIssuer(expected: URL, found: String)
     case signedOut
     case decoding(String)
     case keychain(Int32)
@@ -34,6 +36,10 @@ public enum MasksError: Error, LocalizedError, Equatable, Sendable {
             return "Sign-in did not finish. The response did not match the request. Try again."
         case .tokenRefused(let why):
             return "masks did not issue a token. \(why)"
+        case .invalidToken(_, let description):
+            return "masks answered with a token this app cannot trust: \(description)."
+        case .otherIssuer(let expected, let found):
+            return "Sign-in did not finish. The answer names \(found) as its issuer, and this app signs in with \(expected.absoluteString)."
         case .signedOut:
             return "You were signed out. Sign in again."
         case .decoding(let what):
@@ -41,5 +47,22 @@ public enum MasksError: Error, LocalizedError, Equatable, Sendable {
         case .keychain(let status):
             return "The keychain refused the request (\(status))."
         }
+    }
+
+    public var code: String? {
+        if case .invalidToken(let code, _) = self { return code }
+
+        return nil
+    }
+
+    static func failure(_ key: String, _ values: String...) -> MasksError {
+        let (code, template) = Failures.table[key] ?? ("invalid_token", key)
+        var description = template
+        for value in values {
+            guard let open = description.range(of: "{"), let close = description[open.upperBound...].range(of: "}") else { break }
+            description.replaceSubrange(open.lowerBound..<close.upperBound, with: value)
+        }
+
+        return .invalidToken(code: code, description: description)
     }
 }

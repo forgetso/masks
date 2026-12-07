@@ -34,11 +34,49 @@ let account = try await authorization.finish(pending, callback: callback)
 | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
 | `connect`                  | Reads the issuer's metadata, registers a public native client with `token_endpoint_auth_method` `none`, and builds the authorization URL.   |
 | `WebAuthentication.signIn` | Opens the URL in `ASWebAuthenticationSession` and returns the callback. A person who closes the sheet ends in `MasksError.signInCancelled`. |
-| `finish`                   | Checks the state, exchanges the code with the PKCE verifier, checks the nonce in the ID token, and stores the account in the keychain.      |
+| `finish`                   | Checks the state and the issuer, exchanges the code with the PKCE verifier, verifies the ID token, and stores the account in the keychain.  |
 
 The authorization URL carries `code_challenge` with `S256`, `state`, `nonce`, and the `resource`
 when one is given. A sign-in that fails deletes the registration again, so masks keeps no client
 for it.
+
+### Checks on the answer
+
+`finish` refuses a sign-in when any of these fail:
+
+- The callback's `state` is the one the sign-in started with.
+- The callback's `iss` names the issuer. masks always sends it, so a callback without one is
+  refused too.
+- The token endpoint answered with an ID token when the scopes hold `openid`.
+- The ID token is signed with RS256 or ES256 by a key the issuer publishes at its `jwks_uri`.
+- Its `iss` is the issuer, its `aud` holds the client ID, and an `azp` names this client.
+- Its `nonce` is the sign-in's nonce, and its `at_hash` matches the access token.
+- It has not expired and was not issued in the future, with 30 seconds of leeway.
+- Its `auth_time` is within `maxAge`, when the app asked for one.
+
+These are the ID token checks every masks SDK makes. The Swift tests sign each ID token case in
+[`test/contract/tokens.json`](https://github.com/masksrb/masks/blob/main/test/contract/tokens.json)
+and check that the SDK refuses it with the same code and description as the others. See
+[errors](/reference/errors/#token-checks).
+
+`Discovery` also refuses metadata whose `issuer` names another address than the one it was asked
+for.
+
+### Asking for a recent sign-in
+
+Pass `maxAge` to have masks ask the person to sign in again when they last did so longer ago:
+
+```swift
+let pending = try await authorization.connect(
+    issuer: issuer,
+    clientName: "Catalog on iPhone",
+    redirectURI: redirectURI,
+    scopes: ["openid", "offline_access"],
+    maxAge: 300
+)
+```
+
+The URL carries `max_age=300`, and `finish` refuses an ID token whose `auth_time` is older.
 
 The tenant's dynamic registration must be on, or limited to a list that holds every scope the app
 asks for. Otherwise `connect` throws `MasksError.registrationRefused`.
@@ -82,6 +120,10 @@ let (data, response) = try await session.send(URLRequest(url: items))
 Concurrent callers share one refresh. A refresh masks answers with `400` or `401` erases the keychain
 and throws `MasksError.signedOut`, and the app shows sign-in again.
 
+A refresh that returns an ID token is verified the same way as at sign-in, without the nonce. It
+must name the same person, or the refresh throws `MasksError.invalidToken` and keeps the tokens it
+had. The session fetches the issuer's keys once and again when a token names a key it has not seen.
+
 ## Storage
 
 The account is one keychain item, readable after the first unlock and never copied to another
@@ -99,7 +141,9 @@ Every error is a `MasksError`, and `errorDescription` says what happened in plai
 | `registrationRefused` | masks turned the registration away. The description says why.                            |
 | `signInCancelled`     | The person closed the sign-in sheet.                                                     |
 | `signInRefused`       | The callback carried an `error`.                                                         |
-| `stateMismatch`       | The callback's state or the ID token's nonce did not match the request.                  |
+| `stateMismatch`       | The callback's state did not match the request.                                          |
+| `otherIssuer`         | The metadata or the callback named another issuer than the one the app signs in with.    |
+| `invalidToken`        | An ID token failed a check. `code` and the description come from the shared error table. |
 | `tokenRefused`        | The token endpoint refused the exchange or the refresh for a reason other than sign-out. |
 | `signedOut`           | The tokens no longer work, and the keychain was erased.                                  |
 | `unexpectedStatus`    | Any other status, with the start of the body.                                            |

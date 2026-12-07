@@ -39,13 +39,15 @@ public struct Keychain: Vault {
     }
 
     public func write(_ data: Data) throws {
-        try erase()
+        let changes: [String: Any] = [
+            kSecValueData as String: data,
+            kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly,
+        ]
+        var status = SecItemUpdate(query as CFDictionary, changes as CFDictionary)
 
-        var added = query
-        added[kSecValueData as String] = data
-        added[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
-
-        let status = SecItemAdd(added as CFDictionary, nil)
+        if status == errSecItemNotFound {
+            status = SecItemAdd(query.merging(changes) { _, new in new } as CFDictionary, nil)
+        }
 
         guard status == errSecSuccess else { throw MasksError.keychain(status) }
     }

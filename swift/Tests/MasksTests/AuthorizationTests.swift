@@ -82,7 +82,7 @@ import Testing
                    "id_token": Fake.idToken(["sub": "ada", "name": "Ada Lovelace", "email": "ada@example.com", "nonce": nonce])])
         }
 
-        let account = try await authorization.finish(pending, callback: URL(string: "app://oauth/callback?code=code-1&state=\(pending.state)")!)
+        let account = try await authorization.finish(pending, callback: URL(string: "app://oauth/callback?code=code-1&state=\(pending.state)&iss=https://masks.example.com")!)
 
         let exchanged = Fake.form(fake.requests(to: "/token")[0])
         #expect(exchanged["grant_type"] == "authorization_code")
@@ -126,7 +126,7 @@ import Testing
         let pending = try await authorization.connect(issuer: fake.issuer, clientName: "Catalog", redirectURI: redirect, scopes: ["openid"])
 
         await #expect(throws: MasksError.signInRefused("the person declined")) {
-            try await authorization.finish(pending, callback: URL(string: "app://oauth/callback?error=access_denied&error_description=the%20person%20declined&state=\(pending.state)")!)
+            try await authorization.finish(pending, callback: URL(string: "app://oauth/callback?error=access_denied&error_description=the%20person%20declined&state=\(pending.state)&iss=https://masks.example.com")!)
         }
     }
 
@@ -139,8 +139,8 @@ import Testing
             (200, ["access_token": "access-1", "expires_in": 900, "id_token": Fake.idToken(["sub": "ada", "nonce": "replayed"])])
         }
 
-        await #expect(throws: MasksError.stateMismatch) {
-            try await authorization.finish(pending, callback: URL(string: "app://oauth/callback?code=code-1&state=\(pending.state)")!)
+        await #expect(throws: MasksError.failure("id_token_other_sign_in")) {
+            try await authorization.finish(pending, callback: URL(string: "app://oauth/callback?code=code-1&state=\(pending.state)&iss=https://masks.example.com")!)
         }
     }
 
@@ -152,7 +152,74 @@ import Testing
         fake.on("POST", "/token") { _ in (400, ["error": "invalid_grant", "error_description": "that code was used already"]) }
 
         await #expect(throws: MasksError.tokenRefused("that code was used already (invalid_grant)")) {
+            try await authorization.finish(pending, callback: URL(string: "app://oauth/callback?code=code-1&state=\(pending.state)&iss=https://masks.example.com")!)
+        }
+    }
+
+    func exchanging(_ fake: Fake, _ claims: @escaping @Sendable (String) -> [String: Any]) {
+        fake.on("POST", "/token") { _ in
+            (200, ["access_token": "access-1", "expires_in": 900, "id_token": Fake.idToken(claims("access-1"))])
+        }
+    }
+
+    @Test func anIdTokenSignedByAnotherKeyIsRefusedAndTheClientIsUnregistered() async throws {
+        let fake = Fake()
+        registering(fake)
+        fake.on("DELETE", "/register/client-1") { _ in (204, Data()) }
+        let authorization = Authorization(transport: fake, vault: MemoryVault())
+        let pending = try await authorization.connect(issuer: fake.issuer, clientName: "Catalog", redirectURI: redirect, scopes: ["openid"])
+        let nonce = pending.nonce
+        fake.on("POST", "/token") { _ in
+            (200, ["access_token": "access-1", "expires_in": 900,
+                   "id_token": Fake.idToken(["sub": "ada", "nonce": nonce], key: "unpublished")])
+        }
+
+        await #expect(throws: MasksError.failure("not_signed_by", "https://masks.example.com")) {
+            try await authorization.finish(pending, callback: URL(string: "app://oauth/callback?code=code-1&state=\(pending.state)&iss=https://masks.example.com")!)
+        }
+        #expect(fake.requests(to: "/register/client-1").count == 1)
+    }
+
+    @Test func aCallbackFromAnotherIssuerIsRefusedBeforeTheExchange() async throws {
+        let fake = Fake()
+        registering(fake)
+        let authorization = Authorization(transport: fake, vault: MemoryVault())
+        let pending = try await authorization.connect(issuer: fake.issuer, clientName: "Catalog", redirectURI: redirect, scopes: ["openid"])
+
+        await #expect(throws: MasksError.otherIssuer(expected: fake.issuer, found: "https://evil.example.com")) {
+            try await authorization.finish(pending, callback: URL(string: "app://oauth/callback?code=code-1&state=\(pending.state)&iss=https://evil.example.com")!)
+        }
+        await #expect(throws: MasksError.otherIssuer(expected: fake.issuer, found: "nobody")) {
             try await authorization.finish(pending, callback: URL(string: "app://oauth/callback?code=code-1&state=\(pending.state)")!)
+        }
+        #expect(fake.requests(to: "/token").isEmpty)
+    }
+
+    @Test func aSignInOlderThanMaxAgeIsRefused() async throws {
+        let fake = Fake()
+        registering(fake)
+        let authorization = Authorization(transport: fake, vault: MemoryVault())
+        let pending = try await authorization.connect(issuer: fake.issuer, clientName: "Catalog", redirectURI: redirect,
+                                                      scopes: ["openid"], maxAge: 300)
+        let nonce = pending.nonce
+        let items = URLComponents(url: pending.url, resolvingAgainstBaseURL: false)!.queryItems!
+        #expect(items.first { $0.name == "max_age" }?.value == "300")
+        exchanging(fake) { _ in ["sub": "ada", "nonce": nonce, "auth_time": Int(Date.now.timeIntervalSince1970) - 3600] }
+
+        await #expect(throws: MasksError.failure("too_old")) {
+            try await authorization.finish(pending, callback: URL(string: "app://oauth/callback?code=code-1&state=\(pending.state)&iss=https://masks.example.com")!)
+        }
+    }
+
+    @Test func anOpenidSignInWithoutAnIdTokenIsRefused() async throws {
+        let fake = Fake()
+        registering(fake)
+        let authorization = Authorization(transport: fake, vault: MemoryVault())
+        let pending = try await authorization.connect(issuer: fake.issuer, clientName: "Catalog", redirectURI: redirect, scopes: ["openid"])
+        fake.on("POST", "/token") { _ in (200, ["access_token": "access-1", "expires_in": 900]) }
+
+        await #expect(throws: MasksError.failure("no_id_token")) {
+            try await authorization.finish(pending, callback: URL(string: "app://oauth/callback?code=code-1&state=\(pending.state)&iss=https://masks.example.com")!)
         }
     }
 }

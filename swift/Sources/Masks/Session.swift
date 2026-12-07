@@ -8,6 +8,15 @@ public actor Session {
     let transport: Transport
     let vault: Vault
     private var refreshing: Task<Tokens, Error>?
+    private var held: Keys?
+
+    private var keys: Keys {
+        if let held, held.issuer == account.issuer { return held }
+
+        let made = Keys(issuer: account.issuer, transport: transport)
+        held = made
+        return made
+    }
 
     public init(account: Account, transport: Transport = URLSessionTransport(), vault: Vault = Keychain()) {
         self.account = account
@@ -99,8 +108,18 @@ public actor Session {
             do {
                 let issued: TokenResponse = try await transport.json(.form(account.issuer.tokenEndpoint, fields: fields))
                 let tokens = issued.tokens(keeping: account.tokens)
+
+                if let idToken = issued.idToken {
+                    let person = try await keys.verify(idToken, audience: account.client.clientId, nonce: nil,
+                                                       accessToken: tokens.accessToken, maxAge: nil)
+
+                    if let known = account.person, known.subject != person.subject {
+                        throw MasksError.failure("id_token_other_sign_in")
+                    }
+                    account.person = person
+                }
+
                 account.tokens = tokens
-                if let person = Person(idToken: tokens.idToken) { account.person = person }
                 try account.store(in: vault)
                 return tokens
             } catch MasksError.unexpectedStatus(let status, let why) {

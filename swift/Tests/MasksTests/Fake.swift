@@ -17,12 +17,15 @@ final class Fake: Transport, @unchecked Sendable {
             "token_endpoint": "\(issuer)/token",
             "registration_endpoint": "\(issuer)/register",
             "revocation_endpoint": "\(issuer)/revoke",
+            "jwks_uri": "\(issuer)/.well-known/jwks.json",
+            "authorization_response_iss_parameter_supported": true,
             "code_challenge_methods_supported": ["S256"],
         ]
     }
 
     init() {
         on("GET", "/.well-known/openid-configuration") { [metadata] _ in (200, metadata) }
+        on("GET", "/.well-known/jwks.json") { _ in (200, Contract.jwks) }
     }
 
     func on(_ method: String, _ path: String, host: String? = nil, _ answer: @escaping Answer) {
@@ -61,10 +64,13 @@ final class Fake: Transport, @unchecked Sendable {
         (try? JSONSerialization.jsonObject(with: request.httpBody ?? Data())) as? [String: Any] ?? [:]
     }
 
-    static func idToken(_ claims: [String: Any]) -> String {
-        let header = try! JSONSerialization.data(withJSONObject: ["alg": "none"]).base64url
-        let payload = try! JSONSerialization.data(withJSONObject: claims).base64url
-        return "\(header).\(payload).sig"
+    static func idToken(_ claims: [String: Any], key: String = "signing") -> String {
+        let now = Int(Date.now.timeIntervalSince1970)
+        let defaults: [String: Any] = ["iss": "https://masks.example.com", "aud": "client-1", "iat": now, "exp": now + 3600]
+        let kid = Contract.keys[key]!["kid"]!
+        let alg = Contract.keys[key]!["alg"]!
+
+        return Contract.sign(header: ["alg": alg, "kid": kid, "typ": "JWT"], claims: defaults.merging(claims) { _, given in given }, key: key)
     }
 }
 
@@ -74,7 +80,9 @@ extension Issuer {
         authorizationEndpoint: URL(string: "https://masks.example.com/authorize")!,
         tokenEndpoint: URL(string: "https://masks.example.com/token")!,
         registrationEndpoint: URL(string: "https://masks.example.com/register")!,
-        revocationEndpoint: URL(string: "https://masks.example.com/revoke")!
+        revocationEndpoint: URL(string: "https://masks.example.com/revoke")!,
+        jwksUri: URL(string: "https://masks.example.com/.well-known/jwks.json")!,
+        authorizationResponseIssParameterSupported: true
     )
 }
 

@@ -10,6 +10,7 @@ public struct Authorization: Sendable {
         public let pkce: PKCE
         public let state: String
         public let nonce: String
+        public let maxAge: TimeInterval?
         public let url: URL
     }
 
@@ -21,14 +22,16 @@ public struct Authorization: Sendable {
         self.vault = vault
     }
 
-    public func connect(issuer url: URL, clientName: String, redirectURI: URL, scopes: [String], resource: URL? = nil) async throws -> Pending {
+    public func connect(issuer url: URL, clientName: String, redirectURI: URL, scopes: [String], resource: URL? = nil,
+                        maxAge: TimeInterval? = nil) async throws -> Pending {
         let issuer = try await Discovery(transport: transport).issuer(url)
         let client = try await Registration(transport: transport).register(with: issuer, name: clientName, redirectURI: redirectURI, scopes: scopes)
 
-        return begin(issuer: issuer, client: client, redirectURI: redirectURI, scopes: scopes, resource: resource)
+        return begin(issuer: issuer, client: client, redirectURI: redirectURI, scopes: scopes, resource: resource, maxAge: maxAge)
     }
 
-    public func begin(issuer: Issuer, client: Client, redirectURI: URL, scopes: [String], resource: URL? = nil) -> Pending {
+    public func begin(issuer: Issuer, client: Client, redirectURI: URL, scopes: [String], resource: URL? = nil,
+                      maxAge: TimeInterval? = nil) -> Pending {
         let pkce = PKCE()
         let state = Random.base64url(bytes: 16)
         let nonce = Random.base64url(bytes: 16)
@@ -45,10 +48,11 @@ public struct Authorization: Sendable {
             URLQueryItem(name: "code_challenge_method", value: "S256"),
         ]
         if let resource { items.append(URLQueryItem(name: "resource", value: resource.absoluteString)) }
+        if let maxAge { items.append(URLQueryItem(name: "max_age", value: String(Int(maxAge)))) }
         components.queryItems = items
 
         return Pending(issuer: issuer, client: client, scopes: scopes, resource: resource, redirectURI: redirectURI,
-                       pkce: pkce, state: state, nonce: nonce, url: components.url!)
+                       pkce: pkce, state: state, nonce: nonce, maxAge: maxAge, url: components.url!)
     }
 
     public func finish(_ pending: Pending, callback: URL) async throws -> Account {
@@ -63,6 +67,13 @@ public struct Authorization: Sendable {
         guard value("state") == pending.state, let code = value("code") else {
             await abandon(pending)
             throw MasksError.stateMismatch
+        }
+
+        let answeredBy = value("iss")
+        if answeredBy != nil || pending.issuer.authorizationResponseIssParameterSupported == true,
+           IDToken.trimmed(answeredBy ?? "") != IDToken.trimmed(pending.issuer.issuer.absoluteString) {
+            await abandon(pending)
+            throw MasksError.otherIssuer(expected: pending.issuer.issuer, found: answeredBy ?? "nobody")
         }
 
         var fields = [
@@ -83,14 +94,23 @@ public struct Authorization: Sendable {
         }
 
         let tokens = issued.tokens()
+        var person: Person?
 
-        if let idToken = tokens.idToken, JWT.payload(idToken)?["nonce"] as? String != pending.nonce {
+        if let idToken = tokens.idToken {
+            do {
+                person = try await Keys(issuer: pending.issuer, transport: transport).verify(
+                    idToken, audience: pending.client.clientId, nonce: pending.nonce, accessToken: tokens.accessToken, maxAge: pending.maxAge)
+            } catch {
+                await abandon(pending)
+                throw error
+            }
+        } else if pending.scopes.contains("openid") {
             await abandon(pending)
-            throw MasksError.stateMismatch
+            throw MasksError.failure("no_id_token")
         }
 
         let account = Account(issuer: pending.issuer, client: pending.client, scopes: pending.scopes, resource: pending.resource,
-                              tokens: tokens, person: Person(idToken: tokens.idToken))
+                              tokens: tokens, person: person)
         try account.store(in: vault)
 
         return account

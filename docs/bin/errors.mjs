@@ -61,6 +61,12 @@ function ruby() {
   return `module Masks\n  module Client\n    FAILURES = {\n${lines.join(",\n")}\n    }.freeze\n  end\nend\n`;
 }
 
+function swift() {
+  const lines = entries.map(([key, held]) => `        ${quoted(key)}: (${quoted(held.code)}, ${quoted(held.description)}),`);
+
+  return `enum Failures {\n    static let table: [String: (code: String, description: String)] = [\n${lines.join("\n")}\n    ]\n}\n`;
+}
+
 function cell(text) {
   return String(text).replaceAll("|", "\\|");
 }
@@ -143,7 +149,7 @@ come from [\`${TOKENS}\`](https://github.com/masksrb/masks/blob/main/${TOKENS}),
 signing keys, the discovery document, and a base token of each kind with its times as offsets from
 now. Each case changes one thing about a base token and names the failure it ends in. Each SDK signs
 the cases when its tests run and checks that its verifier answers as the case says. The browser
-package checks the ID token cases, since it verifies nothing else.
+package and the Swift package check the ID token cases, since they verify nothing else.
 
 ${checked}
 `;
@@ -155,6 +161,7 @@ const OUTPUTS = [
   ["python/src/masks/failures.py", python()],
   ["go/failures.go", go()],
   ["client/lib/masks/client/failures.rb", ruby()],
+  ["swift/Sources/Masks/Failures.swift", swift()],
   ["docs/src/content/docs/reference/errors.mdx", docs()],
 ];
 

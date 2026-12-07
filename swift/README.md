@@ -34,8 +34,9 @@ let account = try await authorization.finish(pending, callback: callback)
 `connect` reads the issuer's metadata, registers the app as a public native client with dynamic
 registration, and builds the authorization URL with PKCE, a state, a nonce, and the resource.
 `WebAuthentication.signIn` opens it in `ASWebAuthenticationSession` and returns the callback.
-`finish` checks the state, exchanges the code with the verifier, checks the nonce in the ID token,
-and stores the account in the keychain.
+`finish` checks the state and the issuer, exchanges the code with the verifier, verifies the ID
+token against the issuer's keys, and stores the account in the keychain. Pass `maxAge` to `connect`
+to ask for a recent sign-in.
 
 The person's name and email come from the ID token as `account.person`.
 
@@ -73,6 +74,10 @@ let session = Session(account: account, transport: fake, vault: MemoryVault())
 ```sh
 swift test
 ```
+
+The tests sign every ID token case in `test/contract/tokens.json` and check the SDK ends each one
+as the contract says. `swift/Sources/Masks/Failures.swift` is generated from
+`test/contract/errors.json` by `./dev reference`.
 
 The package manifest is at the root of the repository, so Swift Package Manager can fetch it by URL.
 The sources are under `swift/`. With only the command line tools installed, `swift test` needs the

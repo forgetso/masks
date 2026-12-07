@@ -163,7 +163,7 @@ come from [`test/contract/tokens.json`](https://github.com/masksrb/masks/blob/ma
 signing keys, the discovery document, and a base token of each kind with its times as offsets from
 now. Each case changes one thing about a base token and names the failure it ends in. Each SDK signs
 the cases when its tests run and checks that its verifier answers as the case says. The browser
-package checks the ID token cases, since it verifies nothing else.
+package and the Swift package check the ID token cases, since they verify nothing else.
 
 | Token | Case | Ends in |
 | --- | --- | --- |
