@@ -14,17 +14,18 @@ let { actor, signOut = null } = $props();
   <div class="actor-who">
     <span class="actor-name">{actor.name}</span>
 
-    {#if actor.details.length || actor.note}
+    {#if actor.details.length || actor.note || actor.role}
       <span class="actor-sub">
-        {actor.details.join(" · ")}
+        {#if actor.details.length}
+          <span>{actor.details.join(" · ")}</span>
+        {/if}
         {#if actor.note}
           <span class="actor-note">{actor.note}</span>
         {/if}
+        {#if actor.role}
+          <span class="actor-role">{actor.role}</span>
+        {/if}
       </span>
-    {/if}
-
-    {#if actor.role}
-      <span class="actor-role">{actor.role}</span>
     {/if}
   </div>
 

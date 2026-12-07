@@ -217,6 +217,7 @@ fr:
     consent:
       title: "%{client} veut vous connecter"
       access: "Il saura"
+      can: "Il pourra"
       no_access: "Seulement que vous avez un compte ici."
       audience: "Il peut agir pour vous sur %{resources}."
       details: "Exactement ceci"

@@ -217,6 +217,7 @@ es:
     consent:
       title: "%{client} quiere iniciar tu sesión"
       access: "Sabrá"
+      can: "Podrá"
       no_access: "Solo que tienes una cuenta aquí."
       audience: "Puede actuar por ti en %{resources}."
       details: "Exactamente esto"

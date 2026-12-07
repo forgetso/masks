@@ -7,8 +7,15 @@ import { ranked } from "../lib/scopes.js";
 
 let { login } = $props();
 
+let more = $state(false);
+
+const IDENTITY = new Set(["openid", "profile", "email", "phone", "address"]);
+
 const scopes = $derived(ranked(login.consent?.scopes ?? []));
 const all = $derived([...scopes.hot, ...scopes.rest]);
+const hot = $derived(new Set(scopes.hot.map(([scope]) => scope)));
+const can = $derived(all.filter(([scope]) => !IDENTITY.has(scope)));
+const known = $derived(all.filter(([scope]) => IDENTITY.has(scope)));
 const audience = $derived(login.consent?.audience ?? []);
 const details = $derived(login.consent?.details ?? []);
 const client = $derived(login.client?.name ?? "");
@@ -21,24 +28,31 @@ const links = $derived(
 );
 </script>
 
-<div class="auth-solo">
-  <ClientMark client={login.client} />
-</div>
+{#snippet toggle()}
+  <button type="button" class="textlink consent-more" aria-expanded={more} onclick={() => (more = !more)}>
+    {login.t("more")}
+  </button>
+{/snippet}
 
-<Head {login} title={login.t("title", { client })} />
+<div class="consent-head">
+  <ClientMark client={login.client} />
+  <Head {login} title={login.t("title", { client })} />
+</div>
 
 {#if login.auth.actor?.card}
   <Actor actor={login.auth.actor.card} signOut={login.t("sign_out")} />
 {/if}
 
-<div class="slab">
-  <div class="ledger-row">
-    <span class="ledger-label">{login.t("access")}</span>
-
-    {#if all.length}
-      <ul class="plain-list">
-        {#each all as [scope, description] (scope)}
-          <li>
+<div class="slab consent-grant">
+  {#if can.length}
+    <section class="consent-group">
+      <div class="consent-bar">
+        <h2 class="consent-label">{login.t("can")}</h2>
+        {@render toggle()}
+      </div>
+      <ul class="consent-list">
+        {#each can as [scope, description] (scope)}
+          <li class:consent-hot={hot.has(scope)}>
             {#if description === scope}
               <span class="chip-key">{scope}</span>
             {:else}
@@ -47,10 +61,31 @@ const links = $derived(
           </li>
         {/each}
       </ul>
-    {:else}
+    </section>
+  {/if}
+
+  {#if known.length}
+    <section class="consent-group">
+      <div class="consent-bar">
+        <h2 class="consent-label">{login.t("access")}</h2>
+        {#if !can.length}
+          {@render toggle()}
+        {/if}
+      </div>
+      <ul class="consent-pills">
+        {#each known as [scope, description] (scope)}
+          <li>{description}</li>
+        {/each}
+      </ul>
+    </section>
+  {/if}
+
+  {#if !all.length}
+    <div class="consent-bar">
       <p class="empty">{login.t("no_access")}</p>
-    {/if}
-  </div>
+      {@render toggle()}
+    </div>
+  {/if}
 
   {#if audience.length}
     <div class="ledger-row">
@@ -80,9 +115,7 @@ const links = $derived(
   {/if}
 </div>
 
-<details class="disclosure handshake-more">
-  <summary class="textlink">{login.t("more")}</summary>
-
+{#if more}
   <div class="slab">
     <div class="ledger-row">
       <span class="ledger-label">{login.t("scopes")}</span>
@@ -111,7 +144,7 @@ const links = $derived(
       </p>
     {/if}
   </div>
-</details>
+{/if}
 
 <div class="action-row">
   <Action
